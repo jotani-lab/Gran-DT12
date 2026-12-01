@@ -14,7 +14,7 @@ public class PlantillaController : ControllerBase
     public PlantillaController(ServicePlantilla service) { _service = service; }
 
     [HttpGet("Obtener por ID")]
-    public IActionResult GetById(int id)
+    public IActionResult GetById([FromQuery] int id)
     {
         try
         {
@@ -28,7 +28,7 @@ public class PlantillaController : ControllerBase
     }
 
     [HttpGet("Obtener por ID de Usuario")]
-    public IActionResult GetByUsuario(int usuarioId)
+    public IActionResult GetByUsuario([FromQuery] int usuarioId)
     {
         try
         {
@@ -41,7 +41,7 @@ public class PlantillaController : ControllerBase
     }
 
     [HttpGet("Obtener Puntaje por Fecha")]
-    public IActionResult PuntajeFecha(int id, int nroMes, int nroFecha)
+    public IActionResult PuntajeFecha([FromQuery] int id, [FromQuery] int nroMes, [FromQuery] int nroFecha)
     {
         if (id <= 0)
             return BadRequest(new { error = "El ID de la plantilla debe ser mayor a cero." });
@@ -86,7 +86,7 @@ public class PlantillaController : ControllerBase
     }
 
     [HttpDelete("Borrar por ID")]
-    public IActionResult Borrar(int id)
+    public IActionResult Borrar([FromQuery] int id)
     {
         try
         {

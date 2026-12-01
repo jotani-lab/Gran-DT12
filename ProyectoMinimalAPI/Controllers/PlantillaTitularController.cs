@@ -12,7 +12,7 @@ public class PlantillaTitularController : ControllerBase
     public PlantillaTitularController(ServicePlantillaTitular service) { _service = service; }
 
     [HttpPost("Agregar idJugador a idPlantilla")]
-    public IActionResult Add(int plantillaId, int jugadorId)
+    public IActionResult Add([FromQuery] int plantillaId, [FromQuery] int jugadorId)
     {
         try
         {
@@ -34,7 +34,7 @@ public class PlantillaTitularController : ControllerBase
     }
 
     [HttpDelete("Agregar idJugador a idPlantilla")]
-    public IActionResult Remove(int plantillaId, int jugadorId)
+    public IActionResult Remove([FromQuery] int plantillaId, [FromQuery] int jugadorId)
     {
         try
         {

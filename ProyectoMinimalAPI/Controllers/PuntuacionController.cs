@@ -17,7 +17,7 @@ public class PuntuacionController : ControllerBase
 
 
    [HttpGet("Obtener por idJugador")]
-   public IActionResult GetByJugador(int jugadorId)
+   public IActionResult GetByJugador([FromQuery] int jugadorId)
    {
        try
        {
@@ -33,7 +33,7 @@ public class PuntuacionController : ControllerBase
     public IActionResult GetAll() => Ok(_service.ObtenerTodas().Select(PuntuacionResponse.DesdePuntuacion));
 
    [HttpGet("Obtener puntuacion por idPuntuacion")]
-   public IActionResult GetById(int idPuntuacion)
+   public IActionResult GetById([FromQuery] int idPuntuacion)
    {
        try
        {
@@ -44,14 +44,14 @@ public class PuntuacionController : ControllerBase
    }
 
    [HttpGet("Obtener puntuaciones por mes")]
-   public IActionResult GetByMes(int nroMes)
+   public IActionResult GetByMes([FromQuery] int nroMes)
    {
     try { return Ok(_service.ObtenerPorMes(nroMes).Select(PuntuacionResponse.DesdePuntuacion)); }
        catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
    }
 
    [HttpGet("obtener puntuacion por idJugador, nroMes y nroFecha")]
-   public IActionResult GetByJugadorMesFecha(int jugadorId, int nroMes, int nroFecha)
+   public IActionResult GetByJugadorMesFecha([FromQuery] int jugadorId, [FromQuery] int nroMes, [FromQuery] int nroFecha)
    {
        try
        {
@@ -89,7 +89,7 @@ public class PuntuacionController : ControllerBase
 
 
    [HttpPost("Poner puntaje")]
-    public IActionResult PonerPuntaje(int jugadorId, int nroMes, int nroFecha, [FromBody] PuntuarJugadorRequest request)
+    public IActionResult PonerPuntaje([FromQuery] int jugadorId, [FromQuery] int nroMes, [FromQuery] int nroFecha, [FromBody] PuntuarJugadorRequest request)
    {
        if (request == null)
            return BadRequest(new { error = "Los datos de la puntuación son obligatorios." });
@@ -138,7 +138,7 @@ public class PuntuacionController : ControllerBase
    }
 
    [HttpPut("Actualizar puntuacion existente")]
-    public IActionResult Put(int idPuntuacion, [FromBody] PuntuacionUpdateRequest request)
+    public IActionResult Put([FromQuery] int idPuntuacion, [FromBody] PuntuacionUpdateRequest request)
    {
        try
        {
@@ -184,7 +184,7 @@ public class PuntuacionController : ControllerBase
    }
 
    [HttpDelete("Borrar por ID")]
-   public IActionResult Delete(Puntuacion puntuacion)
+   public IActionResult Delete([FromBody] Puntuacion puntuacion)
    {
        try
        {

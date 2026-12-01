@@ -14,7 +14,7 @@ public class PosicionController : ControllerBase
     public IActionResult Get() => Ok(_service.ObtenerTodas());
 
     [HttpGet("Obtener posicion por ID")]
-    public IActionResult GetById(int id)
+    public IActionResult GetById([FromQuery] int id)
     {
         try
         {

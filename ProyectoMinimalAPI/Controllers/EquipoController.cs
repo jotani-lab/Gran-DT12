@@ -18,48 +18,16 @@ public class EquipoController : ControllerBase
         _service = service ?? throw new ArgumentNullException(nameof(service));
     }
 
-    [HttpGet("Obtener todos")]
+    [HttpGet("ObtenerTodos")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult Get() => Ok(_service.ObtenerTodos());
 
-    [HttpGet("Obtener por ID")]
+    [HttpGet("ObtenerxID")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult GetById(int id)
+    public IActionResult GetById([FromQuery] int id)
     {
-<<<<<<< Updated upstream
-        try
-        {
-            var equipo = _service.ObtenerPorId(id);
-            return equipo == null
-                ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el ID indicado." })
-                : Ok(equipo);
-        }
-        catch (ArgumentOutOfRangeException ex)
-        {
-            return BadRequest(new { codigo = "ID_EQUIPO_INVALIDO", error = ex.Message });
-        }
-    }
-
-    [HttpGet("Obtener por nombre")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult GetByNombre(string nombre)
-    {
-        try
-        {
-            var equipo = _service.ObtenerPorNombre(nombre);
-            return equipo == null
-                ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el nombre indicado." })
-                : Ok(equipo);
-        }
-        catch (ArgumentOutOfRangeException ex)
-        {
-            return BadRequest(new { codigo = "NOMBRE_EQUIPO_INVALIDO", error = ex.Message });
-        }
-=======
 
         if (id <= 0)
             return BadRequest(new { codigo = "ID_EQUIPO_INVALIDO", error = "El id del equipo debe ser mayor que cero." });
@@ -71,8 +39,8 @@ public class EquipoController : ControllerBase
             : Ok(equipo);
     }
 
-    [HttpGet("Obtener por nombre")]
-    public IActionResult GetByNombre(string? nombre)
+    [HttpGet("ObtenerxNombre")]
+    public IActionResult GetByNombre([FromQuery] string? nombre)
     {
         if(nombre == null)
             return BadRequest(new { codigo = "NOMBRE_EQUIPO_VACIO", error = "Se debe ingresar un nombre" });
@@ -84,35 +52,31 @@ public class EquipoController : ControllerBase
         return equipo == null
             ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el nombre indicado." })
             : Ok(equipo);
->>>>>>> Stashed changes
     }
 
-    [HttpPost("Crear equipo")]
+    [HttpPost("CrearEquipo")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public IActionResult Create([FromBody] CrearEquipoRequest request)
     {
-<<<<<<< Updated upstream
-=======
         if (request == null)
             return BadRequest(new { codigo = "DATOS_EQUIPO_OBLIGATORIOS", error = "Los datos del equipo son obligatorios." });
 
         var equipo = CrearEntidad(request);
         var errores = _service.Validar(equipo);
 
-        if (errores.Any(error => string.Equals(error, error, StringComparison.Ordinal)))
+        if (errores.Any(error => string.Equals(error, ErrorNombreDuplicado, StringComparison.Ordinal)))
             return Conflict(new { codigo = "EQUIPO_DUPLICADO", error = "Ya existe un equipo con ese nombre." });
 
         if (errores.Count > 0)
             return BadRequest(new { codigo = "DATOS_EQUIPO_INVALIDOS", errores });
 
->>>>>>> Stashed changes
         try
         {
-            var equipo = CrearEntidad(request);
-            var errores = _service.Validar(equipo);
+            var equipol = CrearEntidad(request);
+            var erroress = _service.Validar(equipo);
 
             if (errores.Any(error => string.Equals(error, ErrorNombreDuplicado, StringComparison.Ordinal)))
                 return Conflict(new { codigo = "EQUIPO_DUPLICADO", error = "Ya existe un equipo con ese nombre." });
@@ -147,12 +111,12 @@ public class EquipoController : ControllerBase
         return new Equipo { Nombre = request.Nombre };
     }
 
-    [HttpDelete("Borrar por ID")]
+    [HttpDelete("BorrarxId")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public IActionResult Borrar([FromBody] BorrarEquipoPorIdRequest request)
+    public IActionResult Borrar([FromBody] BorrarEquipoPorIdRequest? request)
     {
         if (request == null)
             return BadRequest(new { codigo = "DATOS_EQUIPO_OBLIGATORIOS", error = "Los datos del equipo son obligatorios." });
@@ -163,13 +127,6 @@ public class EquipoController : ControllerBase
             return filasEliminadas == 0
                 ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el ID indicado." })
                 : Ok(new { message = "Equipo eliminado correctamente.", id = request.Id });
-<<<<<<< Updated upstream
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { codigo = "ID_EQUIPO_INVALIDO", error = ex.Message });
-=======
->>>>>>> Stashed changes
         }
         catch (MySqlException ex) when (ex.Number == 1451)
         {

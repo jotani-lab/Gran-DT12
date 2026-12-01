@@ -17,7 +17,7 @@ public class JugadorController : ControllerBase
     public IActionResult Get() => Ok(_service.ObtenerTodos());
 
     [HttpGet("Obtener por ID")]
-    public IActionResult GetById(int id)
+    public IActionResult GetById([FromQuery] int id)
     {
         try
         {
