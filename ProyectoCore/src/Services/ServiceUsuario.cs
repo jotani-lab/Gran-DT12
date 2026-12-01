@@ -57,6 +57,13 @@ public class ServiceUsuario
         return _encriptador.Validar(password, usuario.PasswordHash) ? usuario : null;
     }
 
+    public Usuario? Login(string nombre, string apellido, string password)
+    {
+        var usuario = _repo.ObtenerPorNombreApellido(nombre, apellido);
+        if (usuario == null) return null;
+        return _encriptador.Validar(password, usuario.PasswordHash) ? usuario : null;
+    }
+
     public int Registrar(Usuario usuario, string rawPassword)
     {
         var errores = Validar(usuario, rawPassword);

@@ -46,9 +46,9 @@ public class RepoPuntuacion : IRepoPuntuacion
         return _connection.Execute(sql, puntuacion) > 0;
     }
 
-    public bool BorrarPorId(int idPuntuacion)
+    public bool BorrarPorId(Puntuacion puntuacion)
     {
-        return _connection.Execute("DELETE FROM Puntuacion WHERE id = @idPuntuacion", new { idPuntuacion }) > 0;
+        return _connection.Execute("DELETE FROM Puntuacion WHERE id = @IdPuntuacion", new { puntuacion.IdPuntuacion }) > 0;
     }
 
     public Puntuacion? ObtenerPorId(int idPuntuacion)

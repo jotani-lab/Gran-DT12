@@ -16,7 +16,7 @@ public class PuntuacionController : ControllerBase
    public PuntuacionController(ServicePuntuacion service) { _service = service; }
 
 
-   [HttpGet("jugador/{jugadorId}")]
+   [HttpGet("Obtener por idJugador")]
    public IActionResult GetByJugador(int jugadorId)
    {
        try
@@ -29,10 +29,10 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpGet]
+   [HttpGet("Obtener todas las puntuaciones")]
     public IActionResult GetAll() => Ok(_service.ObtenerTodas().Select(PuntuacionResponse.DesdePuntuacion));
 
-   [HttpGet("{idPuntuacion}")]
+   [HttpGet("Obtener puntuacion por idPuntuacion")]
    public IActionResult GetById(int idPuntuacion)
    {
        try
@@ -43,26 +43,28 @@ public class PuntuacionController : ControllerBase
        catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
    }
 
-   [HttpGet("mes/{nroMes}")]
+   [HttpGet("Obtener puntuaciones por mes")]
    public IActionResult GetByMes(int nroMes)
    {
     try { return Ok(_service.ObtenerPorMes(nroMes).Select(PuntuacionResponse.DesdePuntuacion)); }
        catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
    }
 
-   [HttpGet("jugador/{jugadorId}/mes/{nroMes}/fecha/{nroFecha}")]
+   [HttpGet("obtener puntuacion por idJugador, nroMes y nroFecha")]
    public IActionResult GetByJugadorMesFecha(int jugadorId, int nroMes, int nroFecha)
    {
        try
        {
            var puntuacion = _service.ObtenerPorJugadorMesFecha(jugadorId, nroMes, nroFecha);
-           return puntuacion == null ? NotFound() : Ok(PuntuacionResponse.DesdePuntuacion(puntuacion));
+           return puntuacion == null
+               ? NotFound(new { error = "No existe una puntuación para ese jugador, mes y fecha." })
+               : Ok(PuntuacionResponse.DesdePuntuacion(puntuacion));
        }
        catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
    }
 
 
-   [HttpPost]
+   [HttpPost("Registrar puntuacion")]
     public IActionResult Post([FromBody] PuntuacionRequest request)
    {
        if (request == null)
@@ -86,7 +88,7 @@ public class PuntuacionController : ControllerBase
    }
 
 
-   [HttpPost("jugador/{jugadorId}/mes/{nroMes}/fecha/{nroFecha}")]
+   [HttpPost("Poner puntaje")]
     public IActionResult PonerPuntaje(int jugadorId, int nroMes, int nroFecha, [FromBody] PuntuarJugadorRequest request)
    {
        if (request == null)
@@ -115,9 +117,15 @@ public class PuntuacionController : ControllerBase
        try
        {
            bool ok = _service.RegistrarPuntuacion(puntuacion);
-           return ok
-               ? Ok(new { message = "Puntuación registrada con éxito.", puntuacion = PuntuacionResponse.DesdePuntuacion(puntuacion) })
-               : BadRequest(new { error = "No se pudo registrar la puntuación." });
+           if (!ok)
+               return BadRequest(new { error = "No se pudo registrar la puntuación." });
+
+           var registrada = _service.ObtenerPorId(puntuacion.IdPuntuacion);
+           return Ok(new
+           {
+               message = "Puntuación registrada con éxito.",
+               puntuacion = PuntuacionResponse.DesdePuntuacion(registrada ?? puntuacion)
+           });
        }
        catch (ArgumentException ex)
        {
@@ -129,25 +137,37 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpPut("{idPuntuacion}")]
-    public IActionResult Put(int idPuntuacion, [FromBody] PuntuacionRequest request)
+   [HttpPut("Actualizar puntuacion existente")]
+    public IActionResult Put(int idPuntuacion, [FromBody] PuntuacionUpdateRequest request)
    {
        try
        {
            if (request == null)
                return BadRequest(new { error = "Los datos de la puntuación son obligatorios." });
 
+           var actual = _service.ObtenerPorId(idPuntuacion);
+           if (actual == null)
+               return NotFound(new { error = "No existe la puntuación indicada." });
+
            var puntuacion = new Puntuacion
            {
-               JugadorId = request.JugadorId,
-               NroMes = request.NroMes,
-               NroFecha = request.NroFecha,
-               Nota = request.Nota
+               IdPuntuacion = idPuntuacion,
+               JugadorId = request.JugadorId ?? actual.JugadorId,
+               NroMes = request.NroMes ?? actual.NroMes,
+               NroFecha = request.NroFecha ?? actual.NroFecha,
+               Nota = request.Nota ?? actual.Nota
            };
-           puntuacion.IdPuntuacion = idPuntuacion;
+
            bool ok = _service.ActualizarPuntuacion(puntuacion);
-           return ok ? Ok(new { message = "Puntuación actualizada con éxito.", puntuacion = PuntuacionResponse.DesdePuntuacion(puntuacion) })
-                     : NotFound(new { error = "No existe la puntuación indicada." });
+           if (!ok)
+               return NotFound(new { error = "No existe la puntuación indicada." });
+
+           var actualizada = _service.ObtenerPorId(idPuntuacion);
+           return Ok(new
+           {
+               message = "Puntuación actualizada con éxito.",
+               puntuacion = PuntuacionResponse.DesdePuntuacion(actualizada ?? puntuacion)
+           });
        }
        catch (ArgumentException ex)
        {
@@ -163,12 +183,12 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpDelete("{idPuntuacion}")]
-   public IActionResult Delete(int idPuntuacion)
+   [HttpDelete("Borrar por ID")]
+   public IActionResult Delete(Puntuacion puntuacion)
    {
        try
        {
-           bool ok = _service.BorrarPorId(idPuntuacion);
+           bool ok = _service.BorrarPorId(puntuacion);
            return ok ? Ok(new { message = "Puntuación eliminada con éxito." })
                      : NotFound(new { error = "No existe la puntuación indicada." });
        }

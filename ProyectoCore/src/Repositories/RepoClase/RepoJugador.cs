@@ -18,7 +18,8 @@ public class RepoJugador : IRepoJugador
                    j.cotizacion AS Cotizacion, e.id AS Id, e.nombre AS Nombre, p.id AS Id, p.nombre AS Nombre
             FROM Jugador j
             INNER JOIN Equipo e ON j.equipoId = e.id
-            INNER JOIN Posicion p ON j.posicionId = p.id";
+            INNER JOIN Posicion p ON j.posicionId = p.id
+            order by j.id asc, e.nombre asc";
 
         return _connection.Query<Jugador, Equipo, Posicion, Jugador>(sql, (jugador, equipo, posicion) =>
         {

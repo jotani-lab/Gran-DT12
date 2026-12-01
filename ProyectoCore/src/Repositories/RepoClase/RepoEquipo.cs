@@ -12,7 +12,7 @@ public class RepoEquipo : IRepoEquipo
 
     public List<Equipo> ObtenerTodos()
     {
-        return _connection.Query<Equipo>("SELECT id AS Id, nombre AS Nombre FROM Equipo").ToList();
+        return _connection.Query<Equipo>("SELECT id AS Id, nombre AS Nombre FROM Equipo order by id asc").ToList();
     }
 
     public Equipo? ObtenerPorId(int id)

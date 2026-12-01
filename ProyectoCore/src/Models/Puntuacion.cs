@@ -11,8 +11,6 @@ public class Puntuacion
     }
 
     public int JugadorId { get; set; }
-    public string NombreJugador { get; set; } = string.Empty;
-
     private int _nroMes;
     public int NroMes
     {
@@ -48,24 +46,5 @@ public class Puntuacion
             _nota = value;
         }
     }
-
-    public bool Verificar()
-    {
-        if (IdPuntuacion < 0)
-            return false;
-
-        if (JugadorId <= 0)
-            return false;
-
-        if (NroMes <= 0 || NroMes > 12)
-            return false;
-
-        if (NroFecha <= 0 || NroFecha >= 50)
-            return false;
-
-        if (Nota < 1.0m || Nota > 10.0m)
-            return false;
-
-        return true;
-    }
+    
 }

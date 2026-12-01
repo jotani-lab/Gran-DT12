@@ -13,7 +13,7 @@ public class PlantillaController : ControllerBase
     private readonly ServicePlantilla _service;
     public PlantillaController(ServicePlantilla service) { _service = service; }
 
-    [HttpGet("{id}")]
+    [HttpGet("Obtener por ID")]
     public IActionResult GetById(int id)
     {
         try
@@ -27,7 +27,7 @@ public class PlantillaController : ControllerBase
         }
     }
 
-    [HttpGet("usuario/{usuarioId}")]
+    [HttpGet("Obtener por ID de Usuario")]
     public IActionResult GetByUsuario(int usuarioId)
     {
         try
@@ -40,7 +40,7 @@ public class PlantillaController : ControllerBase
         }
     }
 
-    [HttpGet("{id}/puntaje/mes/{nroMes}/fecha/{nroFecha}")]
+    [HttpGet("Obtener Puntaje por Fecha")]
     public IActionResult PuntajeFecha(int id, int nroMes, int nroFecha)
     {
         if (id <= 0)
@@ -54,7 +54,7 @@ public class PlantillaController : ControllerBase
         catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
     }
 
-    [HttpPost]
+    [HttpPost("Crear plantilla")]
     public IActionResult Create([FromBody] CrearPlantillaRequest request)
     {
         if (request == null)
@@ -85,14 +85,16 @@ public class PlantillaController : ControllerBase
         }
     }
 
-    [HttpDelete("{id}")]
+    [HttpDelete("Borrar por ID")]
     public IActionResult Borrar(int id)
     {
         try
         {
             var plantilla = new Plantilla { Id = id };
             var filasEliminadas = _service.BorrarPorId(plantilla);
-            return filasEliminadas == 0 ? NotFound() : Ok(filasEliminadas);
+            return filasEliminadas == 0
+                ? NotFound(new { error = "No existe la plantilla indicada." })
+                : Ok(new { message = "Plantilla eliminada correctamente.", id });
         }
         catch (ArgumentException ex)
         {

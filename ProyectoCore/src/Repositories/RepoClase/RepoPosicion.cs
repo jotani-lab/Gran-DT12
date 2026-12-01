@@ -12,7 +12,7 @@ public class RepoPosicion : IRepoPosicion
 
     public List<Posicion> ObtenerTodas()
     {
-        return _connection.Query<Posicion>("SELECT id AS Id, nombre AS Nombre FROM Posicion").ToList();
+        return _connection.Query<Posicion>("SELECT id AS Id, nombre AS Nombre FROM Posicion order by id asc").ToList();
     }
 
     public Posicion? ObtenerPorId(int id)

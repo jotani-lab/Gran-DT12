@@ -27,7 +27,7 @@ public class ServicePosicion
         if (posicion.Id <= 0)
             errores.Add("El id de la posición debe ser mayor que cero.");
         else if (posicion.Id >= 5)
-            errores.Add("El id de la posición debe ser menor que 5.");
+            errores.Add("Solo hay 4 posiciones.");
 
         if (string.IsNullOrWhiteSpace(posicion.Nombre))
             errores.Add("El nombre de la posición es obligatorio.");
@@ -42,7 +42,7 @@ public class ServicePosicion
         if (id <= 0)
             throw new ArgumentOutOfRangeException(nameof(id), "El id de la posición debe ser mayor que cero.");
         if (id >= 5)
-            throw new ArgumentOutOfRangeException(nameof(id), "El id de la posición debe ser menor a 5.");
+            throw new ArgumentOutOfRangeException(nameof(id), "Solo hay 4 posiciones.");
         return _repo.ObtenerPorId(id);
     }
 }

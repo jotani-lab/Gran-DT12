@@ -75,7 +75,7 @@ public class ServiceEquipo
 
         if (equipo.Id <= 0)
             throw new ArgumentException("ID no válido.");
-
+            
         return _repo.BorrarPorId(equipo);
     }
 }

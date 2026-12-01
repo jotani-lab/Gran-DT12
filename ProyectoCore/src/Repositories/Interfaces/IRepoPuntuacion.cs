@@ -6,7 +6,7 @@ public interface IRepoPuntuacion
 {
     bool RegistrarPuntuacion(Puntuacion puntuacion);
     bool ActualizarPuntuacion(Puntuacion puntuacion);
-    bool BorrarPorId(int idPuntuacion);
+    bool BorrarPorId(Puntuacion puntuacion);
     Puntuacion? ObtenerPorId(int idPuntuacion);
     List<Puntuacion> ObtenerTodas();
     List<Puntuacion> ObtenerPorJugadorId(int jugadorId);

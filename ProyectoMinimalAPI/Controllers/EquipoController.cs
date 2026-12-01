@@ -17,10 +17,10 @@ public class EquipoController : ControllerBase
         _service = service ?? throw new ArgumentNullException(nameof(service));
     }
 
-    [HttpGet]
+    [HttpGet("Obtener todos")]
     public IActionResult Get() => Ok(_service.ObtenerTodos());
 
-    [HttpGet("{id}")]
+    [HttpGet("Obtener por ID")]
     public IActionResult GetById(int id)
     {
         try
@@ -34,7 +34,7 @@ public class EquipoController : ControllerBase
         }
     }
 
-    [HttpGet("nombre/{nombre}")]
+    [HttpGet("Obtener por nombre")]
     public IActionResult GetByNombre(string nombre)
     {
         try
@@ -48,7 +48,7 @@ public class EquipoController : ControllerBase
         }
     }
 
-    [HttpPost]
+    [HttpPost("Crear equipo")]
     public IActionResult Create([FromBody] CrearEquipoRequest request)
     {
         try
@@ -60,7 +60,7 @@ public class EquipoController : ControllerBase
 
             int id = _service.Crear(equipo);
             equipo.Id = id;
-            return CreatedAtAction(nameof(GetById), new { id }, equipo);
+            return CreatedAtAction(nameof(GetById), new { id }, new { mensaje = $"Equipo creado correctamente con id {id}" });
         }
         catch (ArgumentException ex)
         {
@@ -78,7 +78,7 @@ public class EquipoController : ControllerBase
         return new Equipo { Nombre = request.Nombre };
     }
 
-    [HttpDelete("borrar")]
+    [HttpDelete("Borrar por ID")]
     public IActionResult Borrar([FromBody] BorrarEquipoPorIdRequest request)
     {
         if (request == null)
@@ -87,7 +87,9 @@ public class EquipoController : ControllerBase
         try
         {
             var filasEliminadas = _service.BorrarPorId(BorrarEntidad(request));
-            return filasEliminadas == 0 ? NotFound() : Ok(filasEliminadas);
+            return filasEliminadas == 0
+                ? NotFound(new { error = "No existe el equipo indicado." })
+                : Ok(new { message = $"Equipo eliminado correctamente.", id = request.Id });
         }
         catch (ArgumentException ex)
         {

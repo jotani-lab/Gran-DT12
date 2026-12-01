@@ -10,20 +10,20 @@ public class PosicionController : ControllerBase
     private readonly ServicePosicion _service;
     public PosicionController(ServicePosicion service) { _service = service; }
 
-    [HttpGet]
+    [HttpGet("Obtener posiciones")]
     public IActionResult Get() => Ok(_service.ObtenerTodas());
 
-    [HttpGet("{id}")]
+    [HttpGet("Obtener posicion por ID")]
     public IActionResult GetById(int id)
     {
         try
         {
             var res = _service.ObtenerPorId(id);
-            return res == null ? NotFound() : Ok(res);
+            return res == null ? NotFound(new { error = "No existe la posición indicada." }) : Ok(res);
         }
-        catch (ArgumentException a)
+        catch (ArgumentException ex)
         {
-            return BadRequest(a.Message);
+            return BadRequest(new { error = ex.Message });
         }
     }
 }

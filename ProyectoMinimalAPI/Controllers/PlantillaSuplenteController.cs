@@ -11,13 +11,15 @@ public class PlantillaSuplenteController : ControllerBase
     private readonly ServicePlantillaSuplente _service;
     public PlantillaSuplenteController(ServicePlantillaSuplente service) { _service = service; }
 
-    [HttpPost("{plantillaId}/{jugadorId}")]
+    [HttpPost("Agregar idJugador a idPlantilla")]
     public IActionResult Add(int plantillaId, int jugadorId)
     {
         try
         {
             bool ok = _service.AgregarSuplente(plantillaId, jugadorId);
-            return ok ? Ok(new { message = "Suplente agregado correctamente." }) : Conflict();
+            return ok
+                ? Ok(new { message = "Suplente agregado correctamente.", plantillaId, jugadorId })
+                : Conflict(new { error = "No se pudo agregar el suplente." });
         }
         catch (ArgumentException ex)
         {
@@ -33,13 +35,15 @@ public class PlantillaSuplenteController : ControllerBase
         }
     }
 
-    [HttpDelete("{plantillaId}/{jugadorId}")]
+    [HttpDelete("Borrar idJugador de idPlantilla")]
     public IActionResult Remove(int plantillaId, int jugadorId)
     {
         try
         {
             bool ok = _service.RemoverSuplente(plantillaId, jugadorId);
-            return ok ? Ok(new { message = "Suplente removido correctamente." }) : NotFound();
+            return ok
+                ? Ok(new { message = "Suplente removido correctamente.", plantillaId, jugadorId })
+                : NotFound(new { error = "No existe ese suplente en la plantilla indicada." });
         }
         catch (ArgumentException ex)
         {

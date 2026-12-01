@@ -45,7 +45,7 @@ public class ServicePlantilla
         if (nroMes <= 0 || nroMes > 12)
             throw new ArgumentOutOfRangeException(nameof(nroMes), "El número de mes debe estar entre 1 y 12.");
 
-        if (nroFecha <= 0 || nroFecha >= 50)
+        if (nroFecha <= 0 || nroFecha >= 32)
             throw new ArgumentOutOfRangeException(nameof(nroFecha), "Número de fecha inválido.");
 
         return _repo.PuntajeTitularesFecha(plantilla.Id, nroMes, nroFecha);

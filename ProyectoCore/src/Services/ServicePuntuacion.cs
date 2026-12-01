@@ -26,8 +26,8 @@ public class ServicePuntuacion
        if (puntuacion.NroMes <= 0 || puntuacion.NroMes > 12)
            errores.Add("El número de mes debe estar entre 1 y 12.");
 
-       if (puntuacion.NroFecha <= 0 || puntuacion.NroFecha >= 50)
-           errores.Add("El número de fecha debe ser menor a 50.");
+       if (puntuacion.NroFecha <= 0 || puntuacion.NroFecha >= 31)
+           errores.Add("El número de fecha debe ser menor a 31.");
 
 
        if (puntuacion.Nota < 1.0m || puntuacion.Nota > 10.0m)
@@ -56,11 +56,14 @@ public class ServicePuntuacion
     return _repo.ActualizarPuntuacion(puntuacion!);
    }
 
-   public bool BorrarPorId(int idPuntuacion)
+   public bool BorrarPorId(Puntuacion puntuacion)
    {
-       if (idPuntuacion <= 0)
-           throw new ArgumentOutOfRangeException(nameof(idPuntuacion), "El ID de la puntuación debe ser mayor a 0.");
-       return _repo.BorrarPorId(idPuntuacion);
+        if (puntuacion is null)
+            throw new ArgumentOutOfRangeException(nameof(puntuacion.IdPuntuacion), "No existe esta puntuación.");
+
+        if (puntuacion.IdPuntuacion <= 0)
+            throw new ArgumentOutOfRangeException(nameof(puntuacion.IdPuntuacion), "El ID de la puntuación debe ser mayor a 0.");
+        return _repo.BorrarPorId(puntuacion);
    }
 
    public Puntuacion? ObtenerPorId(int idPuntuacion)

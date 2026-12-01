@@ -16,7 +16,7 @@ public class UsuarioController : ControllerBase
     [HttpGet]
     public IActionResult GetAll() => Ok(_service.ObtenerTodos().Select(UsuarioResumenResponse.DesdeUsuario));
 
-    [HttpGet("{id:int}")]
+    [HttpGet("Obtener usuario por ID")]
     public IActionResult GetById(int id)
     {
         try
@@ -30,18 +30,31 @@ public class UsuarioController : ControllerBase
         }
     }
 
-    [HttpPost("login")]
+    [HttpPost("Login")]
     public IActionResult Login([FromBody] LoginRequest req)
     {
-        if (req == null || string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.Password))
-            return BadRequest(new { error = "Email y contraseña son obligatorios." });
+        if (req == null || string.IsNullOrWhiteSpace(req.Password))
+            return BadRequest(new { error = "La contraseña es obligatoria." });
 
-        var user = _service.Login(req.Email, req.Password);
+        Usuario? user;
+        if (!string.IsNullOrWhiteSpace(req.Email))
+        {
+            user = _service.Login(req.Email.Trim(), req.Password);
+        }
+        else if (!string.IsNullOrWhiteSpace(req.Nombre) && !string.IsNullOrWhiteSpace(req.Apellido))
+        {
+            user = _service.Login(req.Nombre.Trim(), req.Apellido.Trim(), req.Password);
+        }
+        else
+        {
+            return BadRequest(new { error = "Debes iniciar sesión con email y contraseña, o con nombre, apellido y contraseña." });
+        }
+
         if (user == null) return Unauthorized(new { error = "Credenciales inválidas." });
         return Ok(UsuarioResponse.DesdeUsuario(user));
     }
 
-    [HttpPost("registro")]
+    [HttpPost("Registro")]
     public IActionResult Registro([FromBody] RegistroRequest req)
     {
         if (req == null)
@@ -79,7 +92,7 @@ public class UsuarioController : ControllerBase
         }
     }
 
-    [HttpDelete("borrar")]
+    [HttpDelete("Borrar por idUsuario")]
     public IActionResult Borrar([FromBody] BorrarUsuarioPorIdRequest request)
     {
         if (request == null)

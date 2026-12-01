@@ -41,4 +41,10 @@ public class RepoUsuario : IRepoUsuario
         const string sql = "DELETE FROM Usuario WHERE id = @Id";
         return _connection.Execute(sql, usuario);
     }
+
+    public Usuario? ObtenerPorNombreApellido(string nombre, string apellido)
+    {
+        const string sql = "SELECT id AS Id, nombre AS Nombre, apellido AS Apellido, email AS Email, fechaNacimiento AS FechaNacimiento, passwordHash AS PasswordHash, esAdmin AS EsAdmin FROM Usuario WHERE nombre = @nombre AND apellido = @apellido";
+        return _connection.QueryFirstOrDefault<Usuario>(sql, new { nombre, apellido });
+    }
 }

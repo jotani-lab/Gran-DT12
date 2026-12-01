@@ -31,6 +31,5 @@ public class TestRepoPuntuacion
         Assert.Equal(11, registrada.NroMes);
         Assert.Equal(1, registrada.NroFecha);
         Assert.Equal(8.5m, registrada.Nota);
-        Assert.False(string.IsNullOrWhiteSpace(registrada.NombreJugador));
     }
 }
