@@ -9,49 +9,59 @@ namespace ProyectoMinimalAPI.Controllers;
 public class PlantillaSuplenteController : ControllerBase
 {
     private readonly ServicePlantillaSuplente _service;
-    public PlantillaSuplenteController(ServicePlantillaSuplente service) { _service = service; }
+
+    public PlantillaSuplenteController(ServicePlantillaSuplente service)
+    {
+        _service = service ?? throw new ArgumentNullException(nameof(service));
+    }
 
     [HttpPost("Agregar idJugador a idPlantilla")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public IActionResult Add(int plantillaId, int jugadorId)
     {
+        if (plantillaId <= 0)
+            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID de la plantilla debe ser mayor a 0." });
+        if (jugadorId <= 0)
+            return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID del jugador debe ser mayor a 0." });
+
         try
         {
-            bool ok = _service.AgregarSuplente(plantillaId, jugadorId);
-            return ok
-                ? Ok(new { message = "Suplente agregado correctamente.", plantillaId, jugadorId })
-                : Conflict(new { error = "No se pudo agregar el suplente." });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { error = ex.Message });
+            return _service.AgregarSuplente(plantillaId, jugadorId)
+                ? Ok(new { mensaje = "Suplente agregado correctamente.", plantillaId, jugadorId })
+                : Conflict(new { codigo = "SUPLENTE_NO_AGREGADO", error = "No se pudo agregar el suplente." });
         }
         catch (MySqlException ex) when (ex.Number == 1062)
         {
-            return Conflict(new { error = "El jugador ya está asignado como suplente en esa plantilla." });
+            return Conflict(new { codigo = "SUPLENTE_DUPLICADO", error = "El jugador ya está asignado como suplente en esa plantilla." });
         }
         catch (MySqlException ex) when (ex.Number == 1452)
         {
-            return BadRequest(new { error = "La plantilla o el jugador indicado no existe." });
+            return BadRequest(new { codigo = "PLANTILLA_O_JUGADOR_INEXISTENTE", error = "La plantilla o el jugador indicado no existe." });
         }
     }
 
     [HttpDelete("Borrar idJugador de idPlantilla")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult Remove(int plantillaId, int jugadorId)
     {
+        if (plantillaId <= 0)
+            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID de la plantilla debe ser mayor a 0." });
+        if (jugadorId <= 0)
+            return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID del jugador debe ser mayor a 0." });
+
         try
         {
-            bool ok = _service.RemoverSuplente(plantillaId, jugadorId);
-            return ok
-                ? Ok(new { message = "Suplente removido correctamente.", plantillaId, jugadorId })
-                : NotFound(new { error = "No existe ese suplente en la plantilla indicada." });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { error = ex.Message });
+            return _service.RemoverSuplente(plantillaId, jugadorId)
+                ? Ok(new { mensaje = "Suplente removido correctamente.", plantillaId, jugadorId })
+                : NotFound(new { codigo = "SUPLENTE_NO_ENCONTRADO", error = "No existe ese suplente en la plantilla indicada." });
         }
         catch (MySqlException ex) when (ex.Number == 1452)
         {
-            return BadRequest(new { error = "La plantilla o el jugador indicado no existe." });
+            return BadRequest(new { codigo = "PLANTILLA_O_JUGADOR_INEXISTENTE", error = "La plantilla o el jugador indicado no existe." });
         }
     }
 }

@@ -23,6 +23,14 @@ public class EquipoController : ControllerBase
     [HttpGet("Obtener por ID")]
     public IActionResult GetById(int id)
     {
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_EQUIPO_INVALIDO", error = "El id del equipo debe ser mayor que cero." });
+
+        var equipo = _service.ObtenerPorId(id);
+
+        return equipo == null
+            ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el ID indicado." })
+            : Ok(equipo);
         try
         {
             var res = _service.ObtenerPorId(id);
@@ -37,34 +45,36 @@ public class EquipoController : ControllerBase
     [HttpGet("Obtener por nombre")]
     public IActionResult GetByNombre(string nombre)
     {
-        try
-        {
-            var equipo = _service.ObtenerPorNombre(nombre);
-            return equipo == null ? NotFound() : Ok(equipo);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        if (string.IsNullOrWhiteSpace(nombre))
+            return BadRequest(new { codigo = "NOMBRE_EQUIPO_INVALIDO", error = "El nombre del equipo es obligatorio." });
+
+        var equipo = _service.ObtenerPorNombre(nombre);
+
+        return equipo == null
+            ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el nombre indicado." })
+            : Ok(equipo);
     }
 
     [HttpPost("Crear equipo")]
     public IActionResult Create([FromBody] CrearEquipoRequest request)
     {
+        if (request == null)
+            return BadRequest(new { codigo = "DATOS_EQUIPO_OBLIGATORIOS", error = "Los datos del equipo son obligatorios." });
+
+        var equipo = CrearEntidad(request);
+        var errores = _service.Validar(equipo);
+
+        if (errores.Any(error => string.Equals(error, ErrorNombreDuplicado, StringComparison.Ordinal)))
+            return Conflict(new { codigo = "EQUIPO_DUPLICADO", error = "Ya existe un equipo con ese nombre." });
+
+        if (errores.Count > 0)
+            return BadRequest(new { codigo = "DATOS_EQUIPO_INVALIDOS", errores });
+
         try
         {
-            var equipo = CrearEntidad(request);
-            var errores = _service.Validar(equipo);
-            if (errores.Count > 0)
-                return BadRequest(new { errores });
-
             int id = _service.Crear(equipo);
             equipo.Id = id;
             return CreatedAtAction(nameof(GetById), new { id }, new { mensaje = $"Equipo creado correctamente con id {id}" });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { error = ex.Message });
         }
         catch (MySqlException ex) when (ex.Number == 1062)
         {
@@ -82,18 +92,18 @@ public class EquipoController : ControllerBase
     public IActionResult Borrar([FromBody] BorrarEquipoPorIdRequest request)
     {
         if (request == null)
-            return BadRequest(new { error = "Los datos del equipo son obligatorios." });
+            return BadRequest(new { codigo = "DATOS_EQUIPO_OBLIGATORIOS", error = "Los datos del equipo son obligatorios." });
+
+        if (request.Id <= 0)
+            return BadRequest(new { codigo = "ID_EQUIPO_INVALIDO", error = "El id del equipo debe ser mayor que cero." });
 
         try
         {
             var filasEliminadas = _service.BorrarPorId(BorrarEntidad(request));
+
             return filasEliminadas == 0
                 ? NotFound(new { error = "No existe el equipo indicado." })
                 : Ok(new { message = $"Equipo eliminado correctamente.", id = request.Id });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { error = ex.Message });
         }
         catch (MySqlException ex) when (ex.Number == 1451)
         {
