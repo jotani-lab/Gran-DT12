@@ -28,6 +28,7 @@ public class EquipoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult GetById(int id)
     {
+<<<<<<< Updated upstream
         try
         {
             var equipo = _service.ObtenerPorId(id);
@@ -58,6 +59,32 @@ public class EquipoController : ControllerBase
         {
             return BadRequest(new { codigo = "NOMBRE_EQUIPO_INVALIDO", error = ex.Message });
         }
+=======
+
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_EQUIPO_INVALIDO", error = "El id del equipo debe ser mayor que cero." });
+
+        var equipo = _service.ObtenerPorId(id);
+
+        return equipo == null
+            ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el ID indicado." })
+            : Ok(equipo);
+    }
+
+    [HttpGet("Obtener por nombre")]
+    public IActionResult GetByNombre(string? nombre)
+    {
+        if(nombre == null)
+            return BadRequest(new { codigo = "NOMBRE_EQUIPO_VACIO", error = "Se debe ingresar un nombre" });
+        if (string.IsNullOrWhiteSpace(nombre))
+            return BadRequest(new { codigo = "NOMBRE_EQUIPO_INVALIDO", error = "El nombre del equipo es obligatorio." });
+
+        var equipo = _service.ObtenerPorNombre(nombre);
+
+        return equipo == null
+            ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el nombre indicado." })
+            : Ok(equipo);
+>>>>>>> Stashed changes
     }
 
     [HttpPost("Crear equipo")]
@@ -67,6 +94,21 @@ public class EquipoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public IActionResult Create([FromBody] CrearEquipoRequest request)
     {
+<<<<<<< Updated upstream
+=======
+        if (request == null)
+            return BadRequest(new { codigo = "DATOS_EQUIPO_OBLIGATORIOS", error = "Los datos del equipo son obligatorios." });
+
+        var equipo = CrearEntidad(request);
+        var errores = _service.Validar(equipo);
+
+        if (errores.Any(error => string.Equals(error, error, StringComparison.Ordinal)))
+            return Conflict(new { codigo = "EQUIPO_DUPLICADO", error = "Ya existe un equipo con ese nombre." });
+
+        if (errores.Count > 0)
+            return BadRequest(new { codigo = "DATOS_EQUIPO_INVALIDOS", errores });
+
+>>>>>>> Stashed changes
         try
         {
             var equipo = CrearEntidad(request);
@@ -121,10 +163,13 @@ public class EquipoController : ControllerBase
             return filasEliminadas == 0
                 ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el ID indicado." })
                 : Ok(new { message = "Equipo eliminado correctamente.", id = request.Id });
+<<<<<<< Updated upstream
         }
         catch (ArgumentException ex)
         {
             return BadRequest(new { codigo = "ID_EQUIPO_INVALIDO", error = ex.Message });
+=======
+>>>>>>> Stashed changes
         }
         catch (MySqlException ex) when (ex.Number == 1451)
         {
