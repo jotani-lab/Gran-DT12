@@ -148,49 +148,6 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-
-   [HttpPost("Poner puntaje")]
-    public IActionResult PonerPuntaje([FromQuery] int? jugadorId, [FromQuery] int? nroMes, [FromQuery] int? nroFecha, [FromBody] PuntuarJugadorRequest? request)
-   {
-       if (jugadorId == null)
-           return BadRequest(new { codigo = "ID_JUGADOR_OBLIGATORIO", error = "El ID del jugador es obligatorio." });
-
-       if (jugadorId <= 0)
-           return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID del jugador debe ser mayor a cero." });
-
-       if (nroMes == null)
-           return BadRequest(new { codigo = "MES_OBLIGATORIO", error = "El número de mes es obligatorio." });
-
-       if (nroMes <= 0 || nroMes > 12)
-           return BadRequest(new { codigo = "MES_INVALIDO", error = "El número de mes debe estar entre 1 y 12." });
-
-       if (nroFecha == null)
-           return BadRequest(new { codigo = "FECHA_OBLIGATORIA", error = "El número de fecha es obligatorio." });
-
-       if (nroFecha <= 0 || nroFecha > 31)
-           return BadRequest(new { codigo = "FECHA_INVALIDA", error = "El número de fecha debe estar entre 1 y 31." });
-
-       if (request == null)
-           return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
-
-       try
-       {
-           var puntuacion = new Puntuacion
-           {
-               JugadorId = jugadorId.Value,
-               NroMes = nroMes.Value,
-               NroFecha = nroFecha.Value,
-               Nota = request.Nota
-           };
-
-           return Registrar(puntuacion);
-       }
-       catch (ArgumentException ex)
-       {
-           return BadRequest(new { codigo = "DATOS_PUNTUACION_INVALIDOS", error = ex.Message });
-       }
-   }
-
    private IActionResult Registrar(Puntuacion puntuacion)
    {
        try
@@ -237,10 +194,10 @@ public class PuntuacionController : ControllerBase
            var puntuacion = new Puntuacion
            {
                IdPuntuacion = idPuntuacion.Value,
-               JugadorId = request.JugadorId ?? actual.JugadorId,
-               NroMes = request.NroMes ?? actual.NroMes,
-               NroFecha = request.NroFecha ?? actual.NroFecha,
-               Nota = request.Nota ?? actual.Nota
+               JugadorId = actual.JugadorId,
+               NroMes = actual.NroMes,
+               NroFecha = actual.NroFecha,
+               Nota = request.Nota
            };
 
            var errores = _service.Validar(puntuacion);
