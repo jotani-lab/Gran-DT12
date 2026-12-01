@@ -4,211 +4,255 @@ using ProyectoCore.DTOs;
 using ProyectoCore.Models;
 using ProyectoCore.Services;
 
+
 namespace ProyectoMinimalAPI.Controllers;
+
 
 [ApiController]
 [Route("api/[controller]")]
 public class PuntuacionController : ControllerBase
 {
-    private readonly ServicePuntuacion _service;
+   private readonly ServicePuntuacion _service;
+   public PuntuacionController(ServicePuntuacion service) { _service = service; }
 
-    public PuntuacionController(ServicePuntuacion service)
-    {
-        _service = service ?? throw new ArgumentNullException(nameof(service));
-    }
 
-    [HttpGet("Obtener por idJugador")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public IActionResult GetByJugador(int jugadorId)
-    {
-        if (jugadorId <= 0)
-            return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID del jugador debe ser mayor a 0." });
+   [HttpGet]
+   public IActionResult GetByJugador([FromQuery] int? jugadorId)
+   {
+       if (jugadorId == null)
+           return BadRequest(new { codigo = "ID_JUGADOR_OBLIGATORIO", error = "El ID del jugador es obligatorio." });
 
-        return Ok(_service.ObtenerPorJugadorId(jugadorId).Select(PuntuacionResponse.DesdePuntuacion));
-    }
+       if (jugadorId <= 0)
+           return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID del jugador debe ser mayor a cero." });
 
-    [HttpGet("Obtener todas las puntuaciones")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+       try
+       {
+           var puntuaciones = _service.ObtenerPorJugadorId(jugadorId.Value);
+           return puntuaciones.Count == 0
+               ? NotFound(new { codigo = "PUNTUACIONES_NO_ENCONTRADAS", error = "No existen puntuaciones para el jugador indicado." })
+               : Ok(puntuaciones.Select(PuntuacionResponse.DesdePuntuacion));
+       }
+       catch (ArgumentException ex)
+       {
+           return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = ex.Message });
+       }
+   }
+
+   [HttpGet]
     public IActionResult GetAll() => Ok(_service.ObtenerTodas().Select(PuntuacionResponse.DesdePuntuacion));
 
-    [HttpGet("Obtener puntuacion por idPuntuacion")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult GetById(int idPuntuacion)
-    {
-        if (idPuntuacion <= 0)
-            return BadRequest(new { codigo = "ID_PUNTUACION_INVALIDO", error = "El ID de la puntuación debe ser mayor a 0." });
+   [HttpGet]
+   public IActionResult GetById([FromQuery] int? idPuntuacion)
+   {
+       if (idPuntuacion == null)
+           return BadRequest(new { codigo = "ID_PUNTUACION_OBLIGATORIO", error = "El ID de la puntuación es obligatorio." });
 
-        var puntuacion = _service.ObtenerPorId(idPuntuacion);
-        return puntuacion == null
-            ? NotFound(new { codigo = "PUNTUACION_NO_ENCONTRADA", error = "No existe la puntuación indicada." })
-            : Ok(PuntuacionResponse.DesdePuntuacion(puntuacion));
-    }
+       if (idPuntuacion <= 0)
+           return BadRequest(new { codigo = "ID_PUNTUACION_INVALIDO", error = "El ID de la puntuación debe ser mayor a cero." });
 
-    [HttpGet("Obtener puntuaciones por mes")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public IActionResult GetByMes(int nroMes)
-    {
-        if (nroMes <= 0 || nroMes > 12)
-            return BadRequest(new { codigo = "MES_INVALIDO", error = "El número de mes debe estar entre 1 y 12." });
+       try
+       {
+           var puntuacion = _service.ObtenerPorId(idPuntuacion.Value);
+           return puntuacion == null
+               ? NotFound(new { codigo = "PUNTUACION_NO_ENCONTRADA", error = "No existe una puntuación con el ID indicado." })
+               : Ok(PuntuacionResponse.DesdePuntuacion(puntuacion));
+       }
+       catch (ArgumentException ex)
+       {
+           return BadRequest(new { codigo = "ID_PUNTUACION_INVALIDO", error = ex.Message });
+       }
+   }
 
-        return Ok(_service.ObtenerPorMes(nroMes).Select(PuntuacionResponse.DesdePuntuacion));
-    }
+   [HttpGet]
+   public IActionResult GetByMes([FromQuery] int? nroMes)
+   {
+       if (nroMes == null)
+           return BadRequest(new { codigo = "MES_OBLIGATORIO", error = "El número de mes es obligatorio." });
 
-    [HttpGet("obtener puntuacion por idJugador, nroMes y nroFecha")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult GetByJugadorMesFecha(int jugadorId, int nroMes, int nroFecha)
-    {
-        if (jugadorId <= 0)
-            return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID del jugador debe ser mayor a 0." });
-        if (nroMes <= 0 || nroMes > 12)
-            return BadRequest(new { codigo = "MES_INVALIDO", error = "El número de mes debe estar entre 1 y 12." });
-        if (nroFecha <= 0 || nroFecha >= 50)
-            return BadRequest(new { codigo = "FECHA_INVALIDA", error = "El número de fecha debe ser menor a 50." });
+       if (nroMes <= 0 || nroMes > 12)
+           return BadRequest(new { codigo = "MES_INVALIDO", error = "El número de mes debe estar entre 1 y 12." });
 
-        var puntuacion = _service.ObtenerPorJugadorMesFecha(jugadorId, nroMes, nroFecha);
-        return puntuacion == null
-            ? NotFound(new { codigo = "PUNTUACION_NO_ENCONTRADA", error = "No existe una puntuación para ese jugador, mes y fecha." })
-            : Ok(PuntuacionResponse.DesdePuntuacion(puntuacion));
-    }
+       try
+       {
+           var puntuaciones = _service.ObtenerPorMes(nroMes.Value);
+           return puntuaciones.Count == 0
+               ? NotFound(new { codigo = "PUNTUACIONES_NO_ENCONTRADAS", error = "No existen puntuaciones para el mes indicado." })
+               : Ok(puntuaciones.Select(PuntuacionResponse.DesdePuntuacion));
+       }
+       catch (ArgumentException ex)
+       {
+           return BadRequest(new { codigo = "MES_INVALIDO", error = ex.Message });
+       }
+   }
 
-    [HttpPost("Registrar puntuacion")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public IActionResult Post([FromBody] PuntuacionRequest request)
-    {
-        if (request == null)
-            return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
+   [HttpGet]
+   public IActionResult GetByJugadorMesFecha([FromQuery] int? jugadorId, [FromQuery] int? nroMes, [FromQuery] int? nroFecha)
+   {
+       if (jugadorId == null)
+           return BadRequest(new { codigo = "ID_JUGADOR_OBLIGATORIO", error = "El ID del jugador es obligatorio." });
 
-        var puntuacion = new Puntuacion
-        {
-            JugadorId = request.JugadorId,
-            NroMes = request.NroMes,
-            NroFecha = request.NroFecha,
-            Nota = request.Nota
-        };
+       if (jugadorId <= 0)
+           return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID del jugador debe ser mayor a cero." });
 
-        var errores = _service.Validar(puntuacion);
-        if (errores.Count > 0)
-            return BadRequest(new { codigo = "DATOS_PUNTUACION_INVALIDOS", errores });
+       if (nroMes == null)
+           return BadRequest(new { codigo = "MES_OBLIGATORIO", error = "El número de mes es obligatorio." });
 
-        return Registrar(puntuacion);
-    }
+       if (nroMes <= 0 || nroMes > 12)
+           return BadRequest(new { codigo = "MES_INVALIDO", error = "El número de mes debe estar entre 1 y 12." });
 
-    [HttpPost("Poner puntaje")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public IActionResult PonerPuntaje(int jugadorId, int nroMes, int nroFecha, [FromBody] PuntuarJugadorRequest request)
-    {
-        if (request == null)
-            return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
+       if (nroFecha == null)
+           return BadRequest(new { codigo = "FECHA_OBLIGATORIA", error = "El número de fecha es obligatorio." });
 
-        var puntuacion = new Puntuacion
-        {
-            JugadorId = jugadorId,
-            NroMes = nroMes,
-            NroFecha = nroFecha,
-            Nota = request.Nota
-        };
+       if (nroFecha <= 0 || nroFecha > 31)
+           return BadRequest(new { codigo = "FECHA_INVALIDA", error = "El número de fecha debe estar entre 1 y 31." });
 
-        var errores = _service.Validar(puntuacion);
-        if (errores.Count > 0)
-            return BadRequest(new { codigo = "DATOS_PUNTUACION_INVALIDOS", errores });
+       try
+       {
+           var puntuacion = _service.ObtenerPorJugadorMesFecha(jugadorId.Value, nroMes.Value, nroFecha.Value);
+           return puntuacion == null
+               ? NotFound(new { codigo = "PUNTUACION_NO_ENCONTRADA", error = "No existe una puntuación para ese jugador, mes y fecha." })
+               : Ok(PuntuacionResponse.DesdePuntuacion(puntuacion));
+       }
+       catch (ArgumentException ex)
+       {
+           return BadRequest(new { codigo = "PUNTUACION_INVALIDA", error = ex.Message });
+       }
+   }
 
-        return Registrar(puntuacion);
-    }
 
-    private IActionResult Registrar(Puntuacion puntuacion)
-    {
-        try
-        {
-            if (!_service.RegistrarPuntuacion(puntuacion))
-                return BadRequest(new { codigo = "PUNTUACION_NO_REGISTRADA", error = "No se pudo registrar la puntuación." });
+   [HttpPost]
+    public IActionResult Post([FromBody] PuntuacionRequest? request)
+   {
+       if (request == null)
+           return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
 
-            var registrada = _service.ObtenerPorId(puntuacion.IdPuntuacion);
-            return Ok(new
-            {
-                mensaje = "Puntuación registrada con éxito.",
-                puntuacion = PuntuacionResponse.DesdePuntuacion(registrada ?? puntuacion)
-            });
-        }
-        catch (MySqlException ex) when (ex.Number == 1452)
-        {
-            return BadRequest(new { codigo = "JUGADOR_INEXISTENTE", error = "No existe el jugador indicado." });
-        }
-    }
+       try
+       {
+           var puntuacion = new Puntuacion
+           {
+               JugadorId = request.JugadorId,
+               NroMes = request.NroMes,
+               NroFecha = request.NroFecha,
+               Nota = request.Nota
+           };
 
-    [HttpPut("Actualizar puntuacion existente")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public IActionResult Put(int idPuntuacion, [FromBody] PuntuacionUpdateRequest request)
-    {
-        if (request == null)
-            return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
-        if (idPuntuacion <= 0)
-            return BadRequest(new { codigo = "ID_PUNTUACION_INVALIDO", error = "El ID de la puntuación debe ser mayor a 0." });
+           var errores = _service.Validar(puntuacion);
+           if (errores.Count > 0)
+               return BadRequest(new { codigo = "DATOS_PUNTUACION_INVALIDOS", errores });
 
-        var actual = _service.ObtenerPorId(idPuntuacion);
-        if (actual == null)
-            return NotFound(new { codigo = "PUNTUACION_NO_ENCONTRADA", error = "No existe la puntuación indicada." });
+           return Registrar(puntuacion);
+       }
+       catch (ArgumentException ex)
+       {
+           return BadRequest(new { codigo = "DATOS_PUNTUACION_INVALIDOS", error = ex.Message });
+       }
+   }
 
-        var puntuacion = new Puntuacion
-        {
-            IdPuntuacion = idPuntuacion,
-            JugadorId = request.JugadorId ?? actual.JugadorId,
-            NroMes = request.NroMes ?? actual.NroMes,
-            NroFecha = request.NroFecha ?? actual.NroFecha,
-            Nota = request.Nota ?? actual.Nota
-        };
+   private IActionResult Registrar(Puntuacion puntuacion)
+   {
+       try
+       {
+           bool ok = _service.RegistrarPuntuacion(puntuacion);
+           if (!ok)
+               return BadRequest(new { error = "No se pudo registrar la puntuación." });
 
-        var errores = _service.Validar(puntuacion);
-        if (errores.Count > 0)
-            return BadRequest(new { codigo = "DATOS_PUNTUACION_INVALIDOS", errores });
+           var registrada = _service.ObtenerPorId(puntuacion.IdPuntuacion);
+           return Ok(new
+           {
+               message = "Puntuación registrada con éxito.",
+               puntuacion = PuntuacionResponse.DesdePuntuacion(registrada ?? puntuacion)
+           });
+       }
+       catch (ArgumentException ex)
+       {
+           return BadRequest(new { error = ex.Message });
+       }
+       catch (MySqlException ex) when (ex.Number == 1452)
+       {
+           return BadRequest(new { error = "No existe el jugador indicado." });
+       }
+   }
 
-        try
-        {
-            if (!_service.ActualizarPuntuacion(puntuacion))
-                return NotFound(new { codigo = "PUNTUACION_NO_ENCONTRADA", error = "No existe la puntuación indicada." });
+   [HttpPut]
+    public IActionResult Put([FromQuery] int? idPuntuacion, [FromBody] PuntuacionUpdateRequest? request)
+   {
+       if (idPuntuacion == null)
+           return BadRequest(new { codigo = "ID_PUNTUACION_OBLIGATORIO", error = "El ID de la puntuación es obligatorio." });
 
-            var actualizada = _service.ObtenerPorId(idPuntuacion);
-            return Ok(new
-            {
-                mensaje = "Puntuación actualizada con éxito.",
-                puntuacion = PuntuacionResponse.DesdePuntuacion(actualizada ?? puntuacion)
-            });
-        }
-        catch (MySqlException ex) when (ex.Number == 1062)
-        {
-            return Conflict(new { codigo = "PUNTUACION_DUPLICADA", error = "Ya existe una puntuación para ese jugador, mes y fecha." });
-        }
-        catch (MySqlException ex) when (ex.Number == 1452)
-        {
-            return BadRequest(new { codigo = "JUGADOR_INEXISTENTE", error = "No existe el jugador indicado." });
-        }
-    }
+       if (idPuntuacion <= 0)
+           return BadRequest(new { codigo = "ID_PUNTUACION_INVALIDO", error = "El ID de la puntuación debe ser mayor a cero." });
 
-    [HttpDelete("Borrar por ID")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult Delete(Puntuacion puntuacion)
-    {
-        if (puntuacion == null)
-            return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
-        if (puntuacion.IdPuntuacion <= 0)
-            return BadRequest(new { codigo = "ID_PUNTUACION_INVALIDO", error = "El ID de la puntuación debe ser mayor a 0." });
+       if (request == null)
+           return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
 
-        return _service.BorrarPorId(puntuacion)
-            ? Ok(new { mensaje = "Puntuación eliminada con éxito." })
-            : NotFound(new { codigo = "PUNTUACION_NO_ENCONTRADA", error = "No existe la puntuación indicada." });
-    }
+       try
+       {
+           var actual = _service.ObtenerPorId(idPuntuacion.Value);
+           if (actual == null)
+               return NotFound(new { codigo = "PUNTUACION_NO_ENCONTRADA", error = "No existe la puntuación indicada." });
+
+           var puntuacion = new Puntuacion
+           {
+               IdPuntuacion = idPuntuacion.Value,
+               JugadorId = actual.JugadorId,
+               NroMes = actual.NroMes,
+               NroFecha = actual.NroFecha,
+               Nota = request.Nota
+           };
+
+           var errores = _service.Validar(puntuacion);
+           if (puntuacion.IdPuntuacion <= 0)
+               errores.Add("El ID de la puntuación debe ser mayor a 0.");
+
+           if (errores.Count > 0)
+               return BadRequest(new { codigo = "DATOS_PUNTUACION_INVALIDOS", errores });
+
+           bool ok = _service.ActualizarPuntuacion(puntuacion);
+           if (!ok)
+               return NotFound(new { codigo = "PUNTUACION_NO_ENCONTRADA", error = "No existe la puntuación indicada." });
+
+           var actualizada = _service.ObtenerPorId(idPuntuacion.Value);
+           return Ok(new
+           {
+               message = "Puntuación actualizada con éxito.",
+               puntuacion = PuntuacionResponse.DesdePuntuacion(actualizada ?? puntuacion)
+           });
+       }
+       catch (ArgumentException ex)
+       {
+           return BadRequest(new { codigo = "DATOS_PUNTUACION_INVALIDOS", error = ex.Message });
+       }
+       catch (MySqlException ex) when (ex.Number == 1062)
+       {
+           return Conflict(new { codigo = "PUNTUACION_DUPLICADA", error = "Ya existe una puntuación para ese jugador, mes y fecha." });
+       }
+       catch (MySqlException ex) when (ex.Number == 1452)
+       {
+           return BadRequest(new { codigo = "JUGADOR_NO_EXISTE", error = "No existe el jugador indicado." });
+       }
+   }
+
+   [HttpDelete]
+   public IActionResult Delete([FromBody] Puntuacion? puntuacion)
+   {
+       if (puntuacion == null)
+           return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
+
+       if (puntuacion.IdPuntuacion <= 0)
+           return BadRequest(new { codigo = "ID_PUNTUACION_INVALIDO", error = "El ID de la puntuación debe ser mayor a cero." });
+
+       try
+       {
+           bool ok = _service.BorrarPorId(puntuacion);
+           return ok
+               ? Ok(new { message = "Puntuación eliminada con éxito." })
+               : NotFound(new { codigo = "PUNTUACION_NO_ENCONTRADA", error = "No existe la puntuación indicada." });
+       }
+       catch (ArgumentException ex)
+       {
+           return BadRequest(new { codigo = "ID_PUNTUACION_INVALIDO", error = ex.Message });
+       }
+   }
 }
 
 
