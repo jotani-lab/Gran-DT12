@@ -17,16 +17,24 @@ public class JugadorController : ControllerBase
     public IActionResult Get() => Ok(_service.ObtenerTodos());
 
     [HttpGet("Obtener por ID")]
-    public IActionResult GetById([FromQuery] int id)
+    public IActionResult GetById([FromQuery] int? id)
     {
+        if (id == null)
+            return BadRequest(new { codigo = "ID_JUGADOR_OBLIGATORIO", error = "El ID del jugador es obligatorio." });
+
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID del jugador debe ser mayor que cero." });
+
         try
         {
-            var res = _service.ObtenerPorId(id);
-            return res == null ? NotFound() : Ok(res);
+            var res = _service.ObtenerPorId(id.Value);
+            return res == null
+                ? NotFound(new { codigo = "JUGADOR_NO_ENCONTRADO", error = "No existe un jugador con el ID indicado." })
+                : Ok(res);
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { error = ex.Message });
+            return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = ex.Message });
         }
     }
 
@@ -64,6 +72,22 @@ public class JugadorController : ControllerBase
         {
             var jugador = CrearEntidad(request);
             var errores = _service.Validar(jugador);
+
+            if (!DateOnly.TryParseExact(
+                    request.FechaNacimiento,
+                    "yyyy-MM-dd",
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,
+                    out var fechaNacimiento))
+            {
+                errores.RemoveAll(error => error == "La fecha de nacimiento no es válida.");
+                errores.Add("La fecha de nacimiento no es válida. Debe usar el formato yyyy-MM-dd.");
+            }
+            else
+            {
+                jugador.FechaNacimiento = fechaNacimiento;
+            }
+
             if (errores.Count > 0)
                 return BadRequest(new { errores });
 
@@ -92,7 +116,14 @@ public class JugadorController : ControllerBase
             Nombre = request.Nombre,
             Apellido = request.Apellido,
             Apodo = request.Apodo,
-            FechaNacimiento = request.FechaNacimiento,
+            FechaNacimiento = DateOnly.TryParseExact(
+                request.FechaNacimiento,
+                "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None,
+                out var fechaNacimiento)
+                    ? fechaNacimiento
+                    : default,
             EquipoId = request.EquipoId,
             PosicionId = request.PosicionId,
             Cotizacion = request.Cotizacion

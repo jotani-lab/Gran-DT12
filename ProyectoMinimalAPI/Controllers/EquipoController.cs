@@ -26,13 +26,16 @@ public class EquipoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult GetById([FromQuery] int id)
+    public IActionResult GetById([FromQuery] int? id)
     {
+
+        if (id == null)
+            return BadRequest(new { codigo = "ID_EQUIPO_INVALIDO", error = "El id del equipo debe ser mayor que cero." });
 
         if (id <= 0)
             return BadRequest(new { codigo = "ID_EQUIPO_INVALIDO", error = "El id del equipo debe ser mayor que cero." });
 
-        var equipo = _service.ObtenerPorId(id);
+        var equipo = _service.ObtenerPorId(id.Value);
 
         return equipo == null
             ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el ID indicado." })
