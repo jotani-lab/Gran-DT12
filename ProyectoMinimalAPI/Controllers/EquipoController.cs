@@ -31,6 +31,7 @@ public class EquipoController : ControllerBase
         return equipo == null
             ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el ID indicado." })
             : Ok(equipo);
+<<<<<<< Updated upstream
         try
         {
             var res = _service.ObtenerPorId(id);
@@ -40,6 +41,8 @@ public class EquipoController : ControllerBase
         {
             return BadRequest(new { error = ex.Message });
         }
+=======
+>>>>>>> Stashed changes
     }
 
     [HttpGet("Obtener por nombre")]
@@ -102,8 +105,13 @@ public class EquipoController : ControllerBase
             var filasEliminadas = _service.BorrarPorId(BorrarEntidad(request));
 
             return filasEliminadas == 0
+<<<<<<< Updated upstream
                 ? NotFound(new { error = "No existe el equipo indicado." })
                 : Ok(new { message = $"Equipo eliminado correctamente.", id = request.Id });
+=======
+                ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el ID indicado." })
+                : Ok(new { message = "Equipo eliminado correctamente.", id = request.Id });
+>>>>>>> Stashed changes
         }
         catch (MySqlException ex) when (ex.Number == 1451)
         {
