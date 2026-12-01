@@ -16,7 +16,7 @@ public class PuntuacionController : ControllerBase
    public PuntuacionController(ServicePuntuacion service) { _service = service; }
 
 
-   [HttpGet("Obtener por idJugador")]
+   [HttpGet]
    public IActionResult GetByJugador([FromQuery] int? jugadorId)
    {
        if (jugadorId == null)
@@ -38,10 +38,10 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpGet("Obtener todas las puntuaciones")]
+   [HttpGet]
     public IActionResult GetAll() => Ok(_service.ObtenerTodas().Select(PuntuacionResponse.DesdePuntuacion));
 
-   [HttpGet("Obtener puntuacion por idPuntuacion")]
+   [HttpGet]
    public IActionResult GetById([FromQuery] int? idPuntuacion)
    {
        if (idPuntuacion == null)
@@ -63,7 +63,7 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpGet("Obtener puntuaciones por mes")]
+   [HttpGet]
    public IActionResult GetByMes([FromQuery] int? nroMes)
    {
        if (nroMes == null)
@@ -85,7 +85,7 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpGet("obtener puntuacion por idJugador, nroMes y nroFecha")]
+   [HttpGet]
    public IActionResult GetByJugadorMesFecha([FromQuery] int? jugadorId, [FromQuery] int? nroMes, [FromQuery] int? nroFecha)
    {
        if (jugadorId == null)
@@ -120,7 +120,7 @@ public class PuntuacionController : ControllerBase
    }
 
 
-   [HttpPost("Registrar puntuacion")]
+   [HttpPost]
     public IActionResult Post([FromBody] PuntuacionRequest? request)
    {
        if (request == null)
@@ -173,7 +173,7 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpPut("Actualizar puntuacion existente")]
+   [HttpPut]
     public IActionResult Put([FromQuery] int? idPuntuacion, [FromBody] PuntuacionUpdateRequest? request)
    {
        if (idPuntuacion == null)
@@ -232,7 +232,7 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpDelete("Borrar por ID")]
+   [HttpDelete]
    public IActionResult Delete([FromBody] Puntuacion? puntuacion)
    {
        if (puntuacion == null)

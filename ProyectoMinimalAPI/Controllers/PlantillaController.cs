@@ -13,7 +13,7 @@ public class PlantillaController : ControllerBase
     private readonly ServicePlantilla _service;
     public PlantillaController(ServicePlantilla service) { _service = service; }
 
-    [HttpGet("ObtenerxID")]
+    [HttpGet]
     public IActionResult GetById([FromQuery] int? id)
     {
         if (id == null)
@@ -35,7 +35,7 @@ public class PlantillaController : ControllerBase
         }
     }
 
-    [HttpGet("ObtenerxIDdeUsuario")]
+    [HttpGet]
     public IActionResult GetByUsuario([FromQuery] int? usuarioId)
     {
         if (usuarioId == null)
@@ -57,7 +57,7 @@ public class PlantillaController : ControllerBase
         }
     }
 
-    [HttpGet("ObtenerPuntajeFecha")]
+    [HttpGet]
     public IActionResult PuntajeFecha([FromQuery] int? id, [FromQuery] int? nroMes, [FromQuery] int? nroFecha)
     {
         if (id == null)
@@ -98,7 +98,7 @@ public class PlantillaController : ControllerBase
         }
     }
 
-    [HttpPost("CrearPlantilla")]
+    [HttpPost]
     public IActionResult Create([FromBody] CrearPlantillaRequest request)
     {
         if (request == null)
@@ -129,7 +129,7 @@ public class PlantillaController : ControllerBase
         }
     }
 
-    [HttpDelete("Borrar por ID")]
+    [HttpDelete]
     public IActionResult Borrar([FromQuery] int? id)
     {
         if (id == null)

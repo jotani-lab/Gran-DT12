@@ -18,11 +18,11 @@ public class EquipoController : ControllerBase
         _service = service ?? throw new ArgumentNullException(nameof(service));
     }
 
-    [HttpGet("ObtenerTodos")]
+    [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult Get() => Ok(_service.ObtenerTodos());
 
-    [HttpGet("ObtenerxID")]
+    [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -42,7 +42,7 @@ public class EquipoController : ControllerBase
             : Ok(equipo);
     }
 
-    [HttpGet("ObtenerxNombre")]
+    [HttpGet]
     public IActionResult GetByNombre([FromQuery] string? nombre)
     {
         if(nombre == null)
@@ -57,7 +57,7 @@ public class EquipoController : ControllerBase
             : Ok(equipo);
     }
 
-    [HttpPost("CrearEquipo")]
+    [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -114,7 +114,7 @@ public class EquipoController : ControllerBase
         return new Equipo { Nombre = request.Nombre };
     }
 
-    [HttpDelete("BorrarxId")]
+    [HttpDelete]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

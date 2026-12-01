@@ -11,7 +11,7 @@ public class PlantillaTitularController : ControllerBase
     private readonly ServicePlantillaTitular _service;
     public PlantillaTitularController(ServicePlantillaTitular service) { _service = service; }
 
-    [HttpPost("AgregarJugadorAPlantilla")]
+    [HttpPost]
     public IActionResult Add([FromQuery] int? plantillaId, [FromQuery] int? jugadorId)
     {
         if (plantillaId == null)
@@ -53,7 +53,7 @@ public class PlantillaTitularController : ControllerBase
         }
     }
 
-    [HttpDelete("BorrarJugadorDePlantilla")]
+    [HttpDelete]
     public IActionResult Remove([FromQuery] int? plantillaId, [FromQuery] int? jugadorId)
     {
         if (plantillaId == null)

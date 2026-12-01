@@ -16,7 +16,7 @@ public class UsuarioController : ControllerBase
     [HttpGet]
     public IActionResult GetAll() => Ok(_service.ObtenerTodos().Select(UsuarioResumenResponse.DesdeUsuario));
 
-    [HttpGet("Obtener usuario por ID")]
+    [HttpGet]
     public IActionResult GetById([FromQuery] int? id)
     {
         if (id == null)
@@ -38,7 +38,7 @@ public class UsuarioController : ControllerBase
         }
     }
 
-    [HttpPost("Login")]
+    [HttpPost]
     public IActionResult Login([FromBody] LoginRequest? req)
     {
         if (req == null)
@@ -71,7 +71,7 @@ public class UsuarioController : ControllerBase
         return Ok(UsuarioResponse.DesdeUsuario(user));
     }
 
-    [HttpPost("Registro")]
+    [HttpPost]
     public IActionResult Registro([FromBody] RegistroRequest? req)
     {
         if (req == null)
@@ -123,7 +123,7 @@ public class UsuarioController : ControllerBase
         }
     }
 
-    [HttpDelete("Borrar por idUsuario")]
+    [HttpDelete]
     public IActionResult Borrar([FromBody] BorrarUsuarioPorIdRequest? request)
     {
         if (request == null)
