@@ -14,16 +14,24 @@ public class PosicionController : ControllerBase
     public IActionResult Get() => Ok(_service.ObtenerTodas());
 
     [HttpGet("Obtener posicion por ID")]
-    public IActionResult GetById([FromQuery] int id)
+    public IActionResult GetById([FromQuery] int? id)
     {
+        if (id == null)
+            return BadRequest(new { codigo = "ID_POSICION_OBLIGATORIO", error = "El ID de la posición es obligatorio." });
+
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_POSICION_INVALIDO", error = "El ID de la posición debe ser mayor que cero." });
+
         try
         {
-            var res = _service.ObtenerPorId(id);
-            return res == null ? NotFound(new { error = "No existe la posición indicada." }) : Ok(res);
+            var res = _service.ObtenerPorId(id.Value);
+            return res == null
+                ? NotFound(new { codigo = "POSICION_NO_ENCONTRADA", error = "No existe una posición con el ID indicado." })
+                : Ok(res);
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { error = ex.Message });
+            return BadRequest(new { codigo = "ID_POSICION_INVALIDO", error = ex.Message });
         }
     }
 }
