@@ -9,7 +9,7 @@ namespace ProyectoMinimalAPI.Controllers;
 
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api")]
 public class PuntuacionController : ControllerBase
 {
    private readonly ServicePuntuacion _service;
@@ -251,6 +251,72 @@ public class PuntuacionController : ControllerBase
        catch (ArgumentException ex)
        {
            return BadRequest(new { codigo = "ID_PUNTUACION_INVALIDO", error = ex.Message });
+       }
+   }
+
+   [HttpPost("futbolistas/{jugadorId:int}/puntuaciones")]
+   public IActionResult RegistrarPorFutbolista(int jugadorId, [FromBody] PuntuacionRequest? request)
+   {
+       if (request == null)
+           return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
+
+       int nroMes;
+       int nroFecha;
+       decimal nota = request.Puntos ?? request.Nota;
+
+       if (!string.IsNullOrWhiteSpace(request.Fecha))
+       {
+           if (!DateTime.TryParseExact(request.Fecha, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                   System.Globalization.DateTimeStyles.None, out var fecha))
+               return BadRequest(new { codigo = "FECHA_INVALIDA", error = "El formato de fecha debe ser yyyy-MM-dd." });
+           nroMes = fecha.Month;
+           nroFecha = fecha.Day;
+       }
+       else
+       {
+           nroMes = request.NroMes;
+           nroFecha = request.NroFecha;
+       }
+
+       var puntuacion = new Puntuacion
+       {
+           JugadorId = jugadorId,
+           NroMes = nroMes,
+           NroFecha = nroFecha,
+           Nota = nota
+       };
+
+       var errores = _service.Validar(puntuacion);
+       if (errores.Count > 0)
+       {
+           if (errores.Any(error => error.Contains("ya existe", StringComparison.OrdinalIgnoreCase)))
+               return Conflict(new { codigo = "PUNTUACION_DUPLICADA", errores });
+           return BadRequest(new { codigo = "DATOS_PUNTUACION_INVALIDOS", errores });
+       }
+
+       try
+       {
+           if (!_service.RegistrarPuntuacion(puntuacion))
+               return BadRequest(new { codigo = "PUNTUACION_NO_REGISTRADA", error = "No se pudo registrar la puntuación." });
+
+           var registrada = _service.ObtenerPorJugadorMesFecha(jugadorId, nroMes, nroFecha);
+           return StatusCode(StatusCodes.Status201Created, new
+           {
+               message = "Puntuación registrada con éxito.",
+               puntuacion = PuntuacionResponse.DesdePuntuacion(registrada ?? puntuacion)
+           });
+       }
+       catch (ArgumentException ex)
+       {
+           return BadRequest(new { codigo = "DATOS_PUNTUACION_INVALIDOS", error = ex.Message });
+       }
+       catch (MySqlException ex) when (ex.Number == 1452)
+       {
+           return NotFound(new { codigo = "JUGADOR_NO_ENCONTRADO", error = "No existe el futbolista indicado." });
+       }
+       catch (MySqlException ex) when (ex.Number == 1062)
+       {
+           return Conflict(new { codigo = "PUNTUACION_DUPLICADA", error = "Ya existe una puntuación para ese futbolista y fecha." });
        }
    }
 }

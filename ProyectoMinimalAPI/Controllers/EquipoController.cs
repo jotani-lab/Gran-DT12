@@ -7,7 +7,7 @@ using ProyectoCore.Services;
 namespace ProyectoMinimalAPI.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/equipos")]
 public class EquipoController : ControllerBase
 {
     private const string ErrorNombreDuplicado = "Nombre del equipo ya existente.";
@@ -18,7 +18,7 @@ public class EquipoController : ControllerBase
         _service = service ?? throw new ArgumentNullException(nameof(service));
     }
 
-    [HttpGet("Todos")]
+    [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult Get() => Ok(_service.ObtenerTodos());
 

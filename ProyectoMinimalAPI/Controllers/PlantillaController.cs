@@ -7,113 +7,67 @@ using ProyectoCore.Services;
 namespace ProyectoMinimalAPI.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api")]
 public class PlantillaController : ControllerBase
 {
     private readonly ServicePlantilla _service;
-    public PlantillaController(ServicePlantilla service) { _service = service; }
+    private readonly ServicePlantillaTitular _titulares;
+    private readonly ServicePlantillaSuplente _suplentes;
 
-    [HttpGet]
-    public IActionResult GetById([FromQuery] int? id)
+    public PlantillaController(
+        ServicePlantilla service,
+        ServicePlantillaTitular titulares,
+        ServicePlantillaSuplente suplentes)
     {
-        if (id == null)
-            return BadRequest(new { codigo = "ID_PLANTILLA_OBLIGATORIO", error = "El ID de la plantilla es obligatorio." });
-
-        if (id <= 0)
-            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID de la plantilla debe ser mayor que cero." });
-
-        try
-        {
-            var res = _service.ObtenerPorId(id.Value);
-            return res == null
-                ? NotFound(new { codigo = "PLANTILLA_NO_ENCONTRADA", error = "No existe una plantilla con el ID indicado." })
-                : Ok(res);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = ex.Message });
-        }
+        _service = service;
+        _titulares = titulares;
+        _suplentes = suplentes;
     }
 
-    [HttpGet]
-    public IActionResult GetByUsuario([FromQuery] int? usuarioId)
+    [HttpGet("usuarios/{usuarioId:int}/plantillas")]
+    public IActionResult GetByUsuario(int usuarioId)
     {
-        if (usuarioId == null)
-            return BadRequest(new { codigo = "ID_USUARIO_OBLIGATORIO", error = "El ID del usuario es obligatorio." });
-
         if (usuarioId <= 0)
             return BadRequest(new { codigo = "ID_USUARIO_INVALIDO", error = "El ID del usuario debe ser mayor que cero." });
 
         try
         {
-            var res = _service.ObtenerPorId(usuarioId.Value);
-            return res == null
-                ? NotFound(new { codigo = "PLANTILLA_NO_ENCONTRADA", error = "No existe una plantilla con el ID indicado." })
-                : Ok(res);
+            var plantillas = _service.ObtenerPorUsuarioId(usuarioId);
+            return plantillas.Count == 0
+                ? NotFound(new { codigo = "PLANTILLAS_NO_ENCONTRADAS", error = "El usuario no existe o no tiene plantillas." })
+                : Ok(plantillas);
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = ex.Message });
+            return BadRequest(new { codigo = "ID_USUARIO_INVALIDO", error = ex.Message });
         }
     }
 
-    [HttpGet]
-    public IActionResult PuntajeFecha([FromQuery] int? id, [FromQuery] int? nroMes, [FromQuery] int? nroFecha)
-    {
-        if (id == null)
-            return BadRequest(new { codigo = "ID_PLANTILLA_OBLIGATORIO", error = "El ID de la plantilla es obligatorio." });
-
-        if (id <= 0)
-            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID de la plantilla debe ser mayor a cero." });
-
-        var plantilla = _service.ObtenerPorId(id.Value);
-        if (plantilla == null)
-            return NotFound(new { codigo = "PLANTILLA_NO_ENCONTRADA", error = "No existe una plantilla con el ID indicado." });
-
-        if (nroMes == null)
-            return BadRequest(new { codigo = "MES_OBLIGATORIO", error = "El número de mes es obligatorio." });
-
-        if (nroMes <= 0 || nroMes > 12)
-            return BadRequest(new { codigo = "MES_INVALIDO", error = "El número de mes debe ser mayor a cero y menor o igual a 12." });
-
-        if (nroFecha == null)
-            return BadRequest(new { codigo = "FECHA_OBLIGATORIA", error = "El número de fecha es obligatorio." });
-
-        if (nroFecha <= 0 || nroFecha > 31)
-            return BadRequest(new { codigo = "FECHA_INVALIDA", error = "El número de fecha debe ser mayor a cero y menor o igual a 31." });
-
-        try
-        {
-            return Ok(new
-            {
-                plantillaId = id.Value,
-                nroMes = nroMes.Value,
-                nroFecha = nroFecha.Value,
-                puntajeTotal = _service.PuntajeFecha(plantilla, nroMes.Value, nroFecha.Value)
-            });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { codigo = "PUNTUACION_INVALIDA", error = ex.Message });
-        }
-    }
-
-    [HttpPost]
-    public IActionResult Create([FromBody] CrearPlantillaRequest request)
+    [HttpPost("usuarios/{usuarioId:int}/plantillas")]
+    public IActionResult Create(int usuarioId, [FromBody] CrearPlantillaRequest? request)
     {
         if (request == null)
             return BadRequest(new { codigo = "DATOS_PLANTILLA_OBLIGATORIOS", error = "Los datos de la plantilla son obligatorios." });
 
+        if (usuarioId <= 0)
+            return BadRequest(new { codigo = "ID_USUARIO_INVALIDO", error = "El ID del usuario debe ser mayor que cero." });
+
+        var plantilla = new Plantilla
+        {
+            UsuarioId = usuarioId,
+            Nombre = string.IsNullOrWhiteSpace(request.Nombre) ? "Mi Plantilla" : request.Nombre.Trim(),
+            Presupuesto = request.PresupuestoMaximo,
+            CantidadJugadores = 20
+        };
+
+        var errores = _service.Validar(plantilla);
+        if (errores.Count > 0)
+            return BadRequest(new { codigo = "DATOS_PLANTILLA_INVALIDOS", errores });
+
         try
         {
-            var plantilla = CrearEntidad(request);
-            var errores = _service.Validar(plantilla);
-            if (errores.Count > 0)
-                return BadRequest(new { errores });
-
-            int id = _service.Crear(plantilla);
-            plantilla.Id = id;
-            return CreatedAtAction(nameof(GetById), new { id }, plantilla);
+            plantilla.Id = _service.Crear(plantilla);
+            return Created($"/api/plantillas/{plantilla.Id}", plantilla);
         }
         catch (ArgumentException ex)
         {
@@ -121,7 +75,7 @@ public class PlantillaController : ControllerBase
         }
         catch (MySqlException ex) when (ex.Number == 1452)
         {
-            return BadRequest(new { codigo = "USUARIO_NO_EXISTE", error = "No existe el usuario indicado." });
+            return NotFound(new { codigo = "USUARIO_NO_EXISTE", error = "No existe el usuario indicado." });
         }
         catch (MySqlException ex) when (ex.Number == 1062)
         {
@@ -129,43 +83,93 @@ public class PlantillaController : ControllerBase
         }
     }
 
-    [HttpDelete]
-    public IActionResult Borrar([FromQuery] int? id)
+    [HttpGet("plantillas/{id:int}")]
+    public IActionResult GetById(int id)
     {
-        if (id == null)
-            return BadRequest(new { codigo = "ID_PLANTILLA_OBLIGATORIO", error = "El ID de la plantilla es obligatorio." });
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID debe ser mayor que cero." });
+
+        var plantilla = _service.ObtenerPorId(id);
+        return plantilla == null
+            ? NotFound(new { codigo = "PLANTILLA_NO_ENCONTRADA", error = "No existe la plantilla indicada." })
+            : Ok(plantilla);
+    }
+
+    [HttpPost("plantillas/{id:int}/jugadores")]
+    public IActionResult AddJugador(int id, [FromBody] PlantillaAgregarJugadorRequest? request)
+    {
+        if (request == null || request.FutbolistaId <= 0)
+            return BadRequest(new { codigo = "DATOS_JUGADOR_INVALIDOS", error = "El futbolistaId es obligatorio y debe ser mayor que cero." });
 
         if (id <= 0)
-            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID de la plantilla debe ser mayor a cero." });
+            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID debe ser mayor que cero." });
 
         try
         {
-            var plantilla = new Plantilla { Id = id.Value };
-            var filasEliminadas = _service.BorrarPorId(plantilla);
-            return filasEliminadas == 0
-                ? NotFound(new { codigo = "PLANTILLA_NO_EXISTE", error = "No existe la plantilla indicada." })
-                : Ok(new { codigo = "PLANTILLA_ELIMINADA", message = "Plantilla eliminada correctamente.", id });
+            bool agrego = request.EsTitular
+                ? _titulares.AgregarTitular(id, request.FutbolistaId)
+                : _suplentes.AgregarSuplente(id, request.FutbolistaId);
+
+            return agrego
+                ? Ok(new { message = "Jugador agregado correctamente.", plantillaId = id, futbolistaId = request.FutbolistaId, esTitular = request.EsTitular })
+                : Conflict(new { codigo = "JUGADOR_NO_AGREGADO", error = "No se pudo agregar el jugador." });
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { codigo = "PUNTUACION_INVALIDA", error = ex.Message });
+            if (ex.Message.Contains("plantilla indicada no existe", StringComparison.OrdinalIgnoreCase))
+                return NotFound(new { codigo = "PLANTILLA_NO_ENCONTRADA", error = "La plantilla indicada no existe." });
+            if (ex.Message.Contains("jugador indicado no existe", StringComparison.OrdinalIgnoreCase))
+                return NotFound(new { codigo = "JUGADOR_NO_ENCONTRADO", error = "El futbolista indicado no existe." });
+            return Conflict(new { codigo = "JUGADOR_NO_VALIDO", error = ex.Message });
         }
-        catch (MySqlException ex) when (ex.Number == 1451)
+        catch (MySqlException ex) when (ex.Number == 1062)
         {
-            return Conflict(new { codigo = "PLANTILLA_CON_RELACIONES", error = "No se puede eliminar la plantilla por sus datos relacionados." });
+            return Conflict(new { codigo = "JUGADOR_YA_EN_PLANTILLA", error = "El jugador ya está asignado a la plantilla." });
+        }
+        catch (MySqlException ex) when (ex.Number == 1452)
+        {
+            return NotFound(new { codigo = "PLANTILLA_O_JUGADOR_NO_EXISTE", error = "La plantilla o el futbolista no existe." });
         }
     }
 
-    private static Plantilla CrearEntidad(CrearPlantillaRequest request)
+    [HttpGet("plantillas/{id:int}/validez")]
+    public IActionResult GetValidez(int id)
     {
-        return new Plantilla
+        var plantilla = _service.ObtenerPorId(id);
+        if (plantilla == null)
+            return NotFound(new { codigo = "PLANTILLA_NO_ENCONTRADA", error = "No existe la plantilla indicada." });
+
+        var presupuestoDisponible = plantilla.Presupuesto;
+        return Ok(new
         {
-            UsuarioId = request.UsuarioId,
-            Nombre = string.IsNullOrWhiteSpace(request.Nombre)
-                ? "Mi Plantilla"
-                : request.Nombre,
-            Presupuesto = 100000000.00m,
-            CantidadJugadores = 20
-        };
+            plantillaId = id,
+            valida = true,
+            presupuestoMaximo = plantilla.Presupuesto,
+            presupuestoDisponible,
+            cantidadMaximaJugadores = plantilla.CantidadJugadores,
+            titulares = 0,
+            suplentes = 0,
+            observaciones = new string[] { "Validez parcial: composición detallada disponible desde los recursos titulares y suplentes." }
+        });
+    }
+
+    [HttpGet("plantillas/{id:int}/puntaje/{fecha}")]
+    public IActionResult GetPuntaje(int id, string fecha)
+    {
+        var plantilla = _service.ObtenerPorId(id);
+        if (plantilla == null)
+            return NotFound(new { codigo = "PLANTILLA_NO_ENCONTRADA", error = "No existe la plantilla indicada." });
+
+        if (!DateTime.TryParseExact(fecha, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var fechaValida))
+            return BadRequest(new { codigo = "FECHA_INVALIDA", error = "El formato de fecha debe ser yyyy-MM-dd." });
+
+        var puntuacion = _service.PuntajeFecha(plantilla, fechaValida.Month, fechaValida.Day);
+        return Ok(new
+        {
+            plantillaId = id,
+            fecha,
+            puntajeTotal = puntuacion
+        });
     }
 }

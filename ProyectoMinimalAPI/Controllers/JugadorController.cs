@@ -7,134 +7,121 @@ using ProyectoCore.Services;
 namespace ProyectoMinimalAPI.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/futbolistas")]
 public class JugadorController : ControllerBase
 {
     private readonly ServiceJugador _service;
-    public JugadorController(ServiceJugador service) { _service = service; }
 
-    [HttpGet("Todos")]
+    public JugadorController(ServiceJugador service)
+    {
+        _service = service;
+    }
+
+    [HttpGet]
     public IActionResult Get() => Ok(_service.ObtenerTodos());
 
-    [HttpGet("ObtenerId")]
-    public IActionResult GetById([FromQuery] int? id)
+    [HttpGet("{id:int}")]
+    public IActionResult GetById(int id)
     {
-        if (id == null)
-            return BadRequest(new { codigo = "ID_JUGADOR_OBLIGATORIO", error = "El ID del jugador es obligatorio." });
-
         if (id <= 0)
-            return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID del jugador debe ser mayor que cero." });
+            return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID debe ser mayor que cero." });
 
-        try
-        {
-            var res = _service.ObtenerPorId(id.Value);
-            return res == null
-                ? NotFound(new { codigo = "JUGADOR_NO_ENCONTRADO", error = "No existe un jugador con el ID indicado." })
-                : Ok(res);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = ex.Message });
-        }
+        var jugador = _service.ObtenerPorId(id);
+        return jugador == null
+            ? NotFound(new { codigo = "JUGADOR_NO_ENCONTRADO", error = "No existe el futbolista indicado." })
+            : Ok(jugador);
     }
 
-    [HttpDelete("Borrar")]
-    public IActionResult Borrar([FromBody] BorrarPorIdRequest request)
-    {
-        if (request == null)
-            return BadRequest(new { error = "Los datos del jugador son obligatorios." });
-
-        try
-        {
-            var jugador = BorrarEntidad(request);
-            var filasEliminadas = _service.BorrarPorId(jugador);
-            return filasEliminadas == 0
-                ? NotFound(new { error = "No existe el jugador indicado." })
-                : Ok(new { message = "Jugador eliminado correctamente.", id = request.Id });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
-        catch (MySqlException ex) when (ex.Number == 1451)
-        {
-            return Conflict(new { error = "No se puede eliminar el jugador porque tiene puntuaciones o plantillas relacionadas." });
-        }
-    }
-
-    [HttpPost("Crear")]
+    [HttpPost]
     public IActionResult Create([FromBody] CrearJugadorRequest request)
     {
         if (request == null)
-            return BadRequest(new { error = "Los datos del jugador son obligatorios." });
+            return BadRequest(new { codigo = "DATOS_FUTBOLISTA_OBLIGATORIOS", error = "Los datos del futbolista son obligatorios." });
+
+        int posicionId = request.PosicionId ?? ResolverPosicion(request.Posicion);
+        var partesNombre = (request.Nombre ?? string.Empty).Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var nombre = partesNombre.Length > 0 ? partesNombre[0] : string.Empty;
+        var apellido = !string.IsNullOrWhiteSpace(request.Apellido)
+            ? request.Apellido.Trim()
+            : (partesNombre.Length > 1 ? partesNombre[1] : "Sin apellido");
+
+        var jugador = new Jugador
+        {
+            Nombre = nombre,
+            Apellido = apellido,
+            Apodo = request.Apodo,
+            FechaNacimiento = ParsearFecha(request.FechaNacimiento) ?? new DateOnly(2000, 1, 1),
+            EquipoId = request.EquipoId,
+            PosicionId = posicionId,
+            Cotizacion = request.Cotizacion
+        };
+
+        var errores = _service.Validar(jugador);
+        if (errores.Count > 0)
+            return errores.Any(error => error.Contains("ya está registrado", StringComparison.OrdinalIgnoreCase))
+                ? Conflict(new { codigo = "FUTBOLISTA_DUPLICADO", errores })
+                : BadRequest(new { codigo = "DATOS_FUTBOLISTA_INVALIDOS", errores });
+
+        if (request.EquipoId <= 0)
+            return BadRequest(new { codigo = "DATOS_FUTBOLISTA_INVALIDOS", errores = new[] { "El equipo no es válido.", "La cotización debe estar entre $0 y $99.999.999,99." } });
+
+        if (request.Cotizacion < 0)
+            return BadRequest(new { codigo = "DATOS_FUTBOLISTA_INVALIDOS", errores = new[] { "La cotización debe estar entre $0 y $99.999.999,99." } });
 
         try
         {
-            var jugador = CrearEntidad(request);
-            var errores = _service.Validar(jugador);
-
-            if (!DateOnly.TryParseExact(
-                    request.FechaNacimiento,
-                    "yyyy-MM-dd",
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.None,
-                    out var fechaNacimiento))
-            {
-                errores.RemoveAll(error => error == "La fecha de nacimiento no es válida.");
-                errores.Add("La fecha de nacimiento no es válida. Debe usar el formato yyyy-MM-dd.");
-            }
-            else
-            {
-                jugador.FechaNacimiento = fechaNacimiento;
-            }
-
-            if (errores.Count > 0)
-                return BadRequest(new { errores });
-
-            int id = _service.Crear(jugador);
-            jugador.Id = id;
-            return CreatedAtAction(nameof(GetById), new { id }, jugador);
+            jugador.Id = _service.Crear(jugador);
+            return CreatedAtAction(nameof(GetById), new { id = jugador.Id }, jugador);
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new { error = ex.Message });
+            return BadRequest(new { codigo = "DATOS_FUTBOLISTA_INVALIDOS", error = ex.Message });
         }
         catch (MySqlException ex) when (ex.Number == 1452)
         {
-            return BadRequest(new { error = "El equipo o la posición indicada no existe." });
+            return BadRequest(new { codigo = "EQUIPO_O_POSICION_INEXISTENTE", error = "El equipo o la posición indicada no existe." });
         }
         catch (MySqlException ex) when (ex.Number == 1062)
         {
-            return Conflict(new { error = "El jugador ya está registrado." });
+            return Conflict(new { codigo = "FUTBOLISTA_DUPLICADO", error = "El futbolista ya está registrado." });
         }
     }
 
-    private static Jugador CrearEntidad(CrearJugadorRequest request)
+    [HttpDelete("{id:int}")]
+    public IActionResult Delete(int id)
     {
-        return new Jugador
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_JUGADOR_INVALIDO", error = "El ID debe ser mayor que cero." });
+
+        try
         {
-            Nombre = request.Nombre,
-            Apellido = request.Apellido,
-            Apodo = request.Apodo,
-            FechaNacimiento = DateOnly.TryParseExact(
-                request.FechaNacimiento,
-                "yyyy-MM-dd",
-                System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None,
-                out var fechaNacimiento)
-                    ? fechaNacimiento
-                    : default,
-            EquipoId = request.EquipoId,
-            PosicionId = request.PosicionId,
-            Cotizacion = request.Cotizacion
+            var filas = _service.BorrarPorId(new Jugador { Id = id });
+            return filas == 0
+                ? NotFound(new { codigo = "JUGADOR_NO_ENCONTRADO", error = "No existe el futbolista indicado." })
+                : Ok(new { message = "Futbolista eliminado correctamente.", id });
+        }
+        catch (MySqlException ex) when (ex.Number == 1451)
+        {
+            return Conflict(new { codigo = "JUGADOR_CON_RELACIONES", error = "El futbolista tiene puntuaciones o plantillas relacionadas." });
+        }
+    }
+
+    private static int ResolverPosicion(string? posicion)
+    {
+        return posicion?.Trim().ToUpperInvariant() switch
+        {
+            "ARQ" or "ARQUERO" => 1,
+            "DEF" or "DEFENSOR" => 2,
+            "MED" or "MEDIOCAMPISTA" or "VOLANTE" => 3,
+            "DEL" or "DELANTERO" => 4,
+            _ => 0
         };
     }
 
-    private static Jugador BorrarEntidad(BorrarPorIdRequest request)
-    {
-        return new Jugador
-        {
-            Id = request.Id
-        };
-    }
+    private static DateOnly? ParsearFecha(string? fecha)
+        => DateOnly.TryParseExact(fecha, "yyyy-MM-dd",
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var resultado)
+            ? resultado
+            : null;
 }

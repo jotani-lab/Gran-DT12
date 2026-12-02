@@ -7,111 +7,70 @@ using ProyectoCore.Services;
 namespace ProyectoMinimalAPI.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/usuarios")]
 public class UsuarioController : ControllerBase
 {
     private readonly ServiceUsuario _service;
-    public UsuarioController(ServiceUsuario service) { _service = service; }
 
-    [HttpGet("Todos")]
+    public UsuarioController(ServiceUsuario service)
+    {
+        _service = service;
+    }
+
+    [HttpGet]
     public IActionResult GetAll() => Ok(_service.ObtenerTodos().Select(UsuarioResumenResponse.DesdeUsuario));
 
-    [HttpGet("ObtenerId")]
-    public IActionResult GetById([FromQuery] int? id)
+    [HttpGet("{id:int}")]
+    public IActionResult GetById(int id)
     {
-        if (id == null)
-            return BadRequest(new { codigo = "ID_USUARIO_OBLIGATORIO", error = "El ID del usuario es obligatorio." });
-
         if (id <= 0)
-            return BadRequest(new { codigo = "ID_USUARIO_INVALIDO", error = "El ID del usuario debe ser mayor que cero." });
+            return BadRequest(new { codigo = "ID_USUARIO_INVALIDO", error = "El ID debe ser mayor que cero." });
 
-        try
-        {
-            var usuario = _service.ObtenerPorId(id.Value);
-            return usuario == null
-                ? NotFound(new { codigo = "USUARIO_NO_ENCONTRADO", error = "No existe un usuario con el ID indicado." })
-                : Ok(UsuarioResponse.DesdeUsuario(usuario));
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { codigo = "ID_USUARIO_INVALIDO", error = ex.Message });
-        }
+        var usuario = _service.ObtenerPorId(id);
+        return usuario == null
+            ? NotFound(new { codigo = "USUARIO_NO_ENCONTRADO", error = "No existe el usuario indicado." })
+            : Ok(UsuarioResponse.DesdeUsuario(usuario));
     }
 
-    [HttpPost("Login")]
-    public IActionResult Login([FromBody] LoginRequest? req)
+    [HttpPost]
+    public IActionResult Create([FromBody] RegistroRequest? request)
     {
-        if (req == null)
-            return BadRequest(new { codigo = "DATOS_LOGIN_OBLIGATORIOS", error = "Los datos de inicio de sesión son obligatorios." });
-
-        if (string.IsNullOrWhiteSpace(req.Password))
-            return BadRequest(new { codigo = "CONTRASENA_OBLIGATORIA", error = "La contraseña es obligatoria." });
-
-        Usuario? user;
-        if (!string.IsNullOrWhiteSpace(req.Email))
-        {
-            user = _service.Login(req.Email.Trim(), req.Password);
-        }
-        else if (!string.IsNullOrWhiteSpace(req.Nombre) && !string.IsNullOrWhiteSpace(req.Apellido))
-        {
-            user = _service.Login(req.Nombre.Trim(), req.Apellido.Trim(), req.Password);
-        }
-        else
-        {
-            return BadRequest(new
-            {
-                codigo = "DATOS_LOGIN_INVALIDOS",
-                error = "Debes iniciar sesión con email y contraseña, o con nombre, apellido y contraseña."
-            });
-        }
-
-        if (user == null)
-            return Unauthorized(new { codigo = "CREDENCIALES_INVALIDAS", error = "Credenciales inválidas." });
-
-        return Ok(UsuarioResponse.DesdeUsuario(user));
-    }
-
-    [HttpPost("Registro")]
-    public IActionResult Registro([FromBody] RegistroRequest? req)
-    {
-        if (req == null)
+        if (request == null)
             return BadRequest(new { codigo = "DATOS_USUARIO_OBLIGATORIOS", error = "Los datos del usuario son obligatorios." });
 
+        var partesNombre = (request.Nombre ?? string.Empty).Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var nombre = partesNombre.Length > 0 ? partesNombre[0] : string.Empty;
+        var apellido = !string.IsNullOrWhiteSpace(request.Apellido)
+            ? request.Apellido.Trim()
+            : (partesNombre.Length > 1 ? partesNombre[1] : "Sin apellido");
+
+        var fechaValida = DateOnly.TryParseExact(request.FechaNacimiento, "yyyy-MM-dd",
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var fechaNacimiento);
+
+        var usuario = new Usuario
+        {
+            Nombre = nombre,
+            Apellido = apellido,
+            Email = request.Email?.Trim() ?? string.Empty,
+            FechaNacimiento = fechaValida ? fechaNacimiento : new DateOnly(2000, 1, 1)
+        };
+
+        var errores = _service.Validar(usuario, request.Password);
+        if (!errores.Any(e => e.Contains("email", StringComparison.OrdinalIgnoreCase)) &&
+            !EsEmailValido(usuario.Email))
+            errores.Add("El email no es válido.");
+
+        if (request.Password.Length < 8)
+            errores.Add("La contraseña debe tener al menos 8 caracteres.");
+
+        if (errores.Count > 0)
+            return BadRequest(new { codigo = "DATOS_USUARIO_INVALIDOS", errores });
+
         try
         {
-            var fechaValida = DateOnly.TryParseExact(
-                req.FechaNacimiento,
-                "yyyy-MM-dd",
-                System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None,
-                out var fechaNacimiento);
-
-            var usuario = new Usuario
-            {
-                Nombre = req.Nombre,
-                Apellido = req.Apellido,
-                Email = req.Email,
-                FechaNacimiento = fechaValida ? fechaNacimiento : default
-            };
-
-            var errores = _service.Validar(usuario, req.Password);
-
-            if (!fechaValida)
-            {
-                errores.RemoveAll(error => error == "La fecha de nacimiento no es válida.");
-                errores.Add("La fecha de nacimiento no es válida. Debe usar el formato yyyy-MM-dd.");
-            }
-
-            if (errores.Count > 0)
-                return BadRequest(new { codigo = "DATOS_USUARIO_INVALIDOS", errores });
-
-            int id = _service.Registrar(usuario, req.Password);
-            usuario.Id = id;
-            return CreatedAtAction(nameof(GetById), new { id }, UsuarioResponse.DesdeUsuario(usuario));
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { codigo = "DATOS_USUARIO_INVALIDOS", error = ex.Message });
+            usuario.Id = _service.Registrar(usuario, request.Password);
+            return CreatedAtAction(nameof(GetById), new { id = usuario.Id }, UsuarioResponse.DesdeUsuario(usuario));
         }
         catch (InvalidOperationException ex)
         {
@@ -119,46 +78,28 @@ public class UsuarioController : ControllerBase
         }
         catch (MySqlException ex) when (ex.Number == 1062)
         {
-            return Conflict(new { codigo = "USUARIO_DUPLICADO", error = "Ya existe un usuario registrado con ese email." });
+            return Conflict(new { codigo = "USUARIO_DUPLICADO", error = "Ya existe un usuario con ese email." });
         }
     }
 
-    [HttpDelete("Borrar")]
-    public IActionResult Borrar([FromBody] BorrarUsuarioPorIdRequest? request)
+    [HttpPost("login")]
+    public IActionResult Login([FromBody] LoginRequest? request)
     {
         if (request == null)
-            return BadRequest(new { codigo = "DATOS_USUARIO_OBLIGATORIOS", error = "Los datos del usuario son obligatorios." });
+            return BadRequest(new { codigo = "DATOS_LOGIN_OBLIGATORIOS", error = "Los datos de inicio de sesión son obligatorios." });
 
-        if (request.Id <= 0)
-            return BadRequest(new { codigo = "ID_USUARIO_INVALIDO", error = "El ID del usuario debe ser mayor que cero." });
+        Usuario? usuario = !string.IsNullOrWhiteSpace(request.Email)
+            ? _service.Login(request.Email.Trim(), request.Password)
+            : null;
 
-        try
-        {
-            var usuario = CrearEntidad(request);
-            var eliminado = _service.BorrarPorId(usuario);
-            return eliminado
-                ? Ok(new { message = "Usuario eliminado correctamente.", id = request.Id })
-                : NotFound(new { codigo = "USUARIO_NO_ENCONTRADO", error = "No existe el usuario indicado." });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { codigo = "ID_USUARIO_INVALIDO", error = ex.Message });
-        }
-        catch (MySqlException ex) when (ex.Number == 1451)
-        {
-            return Conflict(new
-            {
-                codigo = "USUARIO_CON_DATOS_RELACIONADOS",
-                error = "No se puede eliminar el usuario porque tiene datos relacionados."
-            });
-        }
+        if (usuario == null && !string.IsNullOrWhiteSpace(request.Nombre) && !string.IsNullOrWhiteSpace(request.Apellido))
+            usuario = _service.Login(request.Nombre.Trim(), request.Apellido.Trim(), request.Password);
+
+        return usuario == null
+            ? Unauthorized(new { codigo = "CREDENCIALES_INVALIDAS", error = "Credenciales inválidas." })
+            : Ok(UsuarioResponse.DesdeUsuario(usuario));
     }
 
-    private static Usuario CrearEntidad(BorrarUsuarioPorIdRequest request)
-    {
-        return new Usuario
-        {
-            Id = request.Id
-        };
-    }
+    private static bool EsEmailValido(string email)
+        => email.Contains('@') && email.Contains('.') && !email.StartsWith('@');
 }
