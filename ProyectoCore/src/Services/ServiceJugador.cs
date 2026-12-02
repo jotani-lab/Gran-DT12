@@ -44,6 +44,15 @@ public class ServiceJugador
         if (jugador.Cotizacion < 0 || jugador.Cotizacion > 99999999.99m)
             errores.Add("La cotización debe estar entre $0 y $99.999.999,99.");
 
+        if (!string.IsNullOrWhiteSpace(jugador.Nombre) &&
+            !string.IsNullOrWhiteSpace(jugador.Apellido) &&
+            _repo.ObtenerTodos().Any(j =>
+                string.Equals(j.Nombre, jugador.Nombre, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(j.Apellido, jugador.Apellido, StringComparison.OrdinalIgnoreCase)))
+        {
+            errores.Add("El jugador ya está registrado.");
+        }
+
         return errores;
     }
 
