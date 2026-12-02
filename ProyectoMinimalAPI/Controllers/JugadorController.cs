@@ -13,10 +13,10 @@ public class JugadorController : ControllerBase
     private readonly ServiceJugador _service;
     public JugadorController(ServiceJugador service) { _service = service; }
 
-    [HttpGet]
+    [HttpGet("Todos")]
     public IActionResult Get() => Ok(_service.ObtenerTodos());
 
-    [HttpGet]
+    [HttpGet("ObtenerId")]
     public IActionResult GetById([FromQuery] int? id)
     {
         if (id == null)
@@ -38,7 +38,7 @@ public class JugadorController : ControllerBase
         }
     }
 
-    [HttpDelete]
+    [HttpDelete("Borrar")]
     public IActionResult Borrar([FromBody] BorrarPorIdRequest request)
     {
         if (request == null)
@@ -62,7 +62,7 @@ public class JugadorController : ControllerBase
         }
     }
 
-    [HttpPost]
+    [HttpPost("Crear")]
     public IActionResult Create([FromBody] CrearJugadorRequest request)
     {
         if (request == null)

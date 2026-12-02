@@ -1,3 +1,4 @@
+using Microsoft.VisualBasic;
 using ProyectoCore.Models;
 using ProyectoCore.Repositories.Interfaces;
 
@@ -13,6 +14,7 @@ public class ServicePuntuacion
    public List<string> Validar(Puntuacion puntuacion)
    {
        var errores = new List<string>();
+       var existe = _repo.ObtenerPorJugadorMesFecha(puntuacion.JugadorId, puntuacion.NroMes, puntuacion.NroFecha);
 
        if (puntuacion is null)
        {
@@ -29,9 +31,11 @@ public class ServicePuntuacion
        if (puntuacion.NroFecha <= 0 || puntuacion.NroFecha >= 31)
            errores.Add("El número de fecha debe ser menor a 31.");
 
-
        if (puntuacion.Nota < 1.0m || puntuacion.Nota > 10.0m)
            errores.Add("La nota debe ser decimal entre 1.0 y 10.0.");
+
+        if (existe != null)
+            errores.Add("Ya existe una puntuación con el mismo jugador y fecha.");
 
        return errores;
    }
@@ -41,7 +45,7 @@ public class ServicePuntuacion
        var errores = Validar(puntuacion);
        if (errores.Count > 0)
            throw new ArgumentException(string.Join(" ", errores), nameof(puntuacion));
-
+        
        return _repo.RegistrarPuntuacion(puntuacion);
    }
 

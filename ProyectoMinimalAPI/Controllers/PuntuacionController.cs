@@ -16,7 +16,7 @@ public class PuntuacionController : ControllerBase
    public PuntuacionController(ServicePuntuacion service) { _service = service; }
 
 
-   [HttpGet]
+   [HttpGet("ObtenerJugador")]
    public IActionResult GetByJugador([FromQuery] int? jugadorId)
    {
        if (jugadorId == null)
@@ -38,10 +38,10 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpGet]
+   [HttpGet("Todos")]
     public IActionResult GetAll() => Ok(_service.ObtenerTodas().Select(PuntuacionResponse.DesdePuntuacion));
 
-   [HttpGet]
+   [HttpGet("ObtenerId")]
    public IActionResult GetById([FromQuery] int? idPuntuacion)
    {
        if (idPuntuacion == null)
@@ -63,7 +63,7 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpGet]
+   [HttpGet("ObtenerMes")]
    public IActionResult GetByMes([FromQuery] int? nroMes)
    {
        if (nroMes == null)
@@ -85,7 +85,7 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpGet]
+   [HttpGet("ObtenerJugadorMesFecha")]
    public IActionResult GetByJugadorMesFecha([FromQuery] int? jugadorId, [FromQuery] int? nroMes, [FromQuery] int? nroFecha)
    {
        if (jugadorId == null)
@@ -120,7 +120,7 @@ public class PuntuacionController : ControllerBase
    }
 
 
-   [HttpPost]
+   [HttpPost("Registro")]
     public IActionResult Post([FromBody] PuntuacionRequest? request)
    {
        if (request == null)
@@ -169,11 +169,15 @@ public class PuntuacionController : ControllerBase
        }
        catch (MySqlException ex) when (ex.Number == 1452)
        {
-           return BadRequest(new { error = "No existe el jugador indicado." });
+           return NotFound(new { error = "No existe el jugador indicado." });
+       }
+       catch (MySqlException ex) when (ex.Number == 1062)
+       {
+           return Conflict(new { error = "Ya existe una puntuación con el mismo jugador y fecha." });
        }
    }
 
-   [HttpPut]
+   [HttpPut("Actualizar")]
     public IActionResult Put([FromQuery] int? idPuntuacion, [FromBody] PuntuacionUpdateRequest? request)
    {
        if (idPuntuacion == null)
@@ -226,13 +230,9 @@ public class PuntuacionController : ControllerBase
        {
            return Conflict(new { codigo = "PUNTUACION_DUPLICADA", error = "Ya existe una puntuación para ese jugador, mes y fecha." });
        }
-       catch (MySqlException ex) when (ex.Number == 1452)
-       {
-           return BadRequest(new { codigo = "JUGADOR_NO_EXISTE", error = "No existe el jugador indicado." });
-       }
    }
 
-   [HttpDelete]
+   [HttpDelete("BorrarId")]
    public IActionResult Delete([FromBody] Puntuacion? puntuacion)
    {
        if (puntuacion == null)

@@ -13,10 +13,10 @@ public class UsuarioController : ControllerBase
     private readonly ServiceUsuario _service;
     public UsuarioController(ServiceUsuario service) { _service = service; }
 
-    [HttpGet]
+    [HttpGet("Todos")]
     public IActionResult GetAll() => Ok(_service.ObtenerTodos().Select(UsuarioResumenResponse.DesdeUsuario));
 
-    [HttpGet]
+    [HttpGet("ObtenerId")]
     public IActionResult GetById([FromQuery] int? id)
     {
         if (id == null)
@@ -38,7 +38,7 @@ public class UsuarioController : ControllerBase
         }
     }
 
-    [HttpPost]
+    [HttpPost("Login")]
     public IActionResult Login([FromBody] LoginRequest? req)
     {
         if (req == null)
@@ -71,7 +71,7 @@ public class UsuarioController : ControllerBase
         return Ok(UsuarioResponse.DesdeUsuario(user));
     }
 
-    [HttpPost]
+    [HttpPost("Registro")]
     public IActionResult Registro([FromBody] RegistroRequest? req)
     {
         if (req == null)
@@ -123,7 +123,7 @@ public class UsuarioController : ControllerBase
         }
     }
 
-    [HttpDelete]
+    [HttpDelete("Borrar")]
     public IActionResult Borrar([FromBody] BorrarUsuarioPorIdRequest? request)
     {
         if (request == null)
