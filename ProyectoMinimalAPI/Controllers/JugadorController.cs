@@ -62,11 +62,18 @@ public class JugadorController : ControllerBase
                 ? Conflict(new { codigo = "FUTBOLISTA_DUPLICADO", errores })
                 : BadRequest(new { codigo = "DATOS_FUTBOLISTA_INVALIDOS", errores });
 
-        if (request.EquipoId <= 0)
-            return BadRequest(new { codigo = "DATOS_FUTBOLISTA_INVALIDOS", errores = new[] { "El equipo no es válido.", "La cotización debe estar entre $0 y $99.999.999,99." } });
-
-        if (request.Cotizacion < 0)
-            return BadRequest(new { codigo = "DATOS_FUTBOLISTA_INVALIDOS", errores = new[] { "La cotización debe estar entre $0 y $99.999.999,99." } });
+        if (request.EquipoId <= 0 || request.Cotizacion < 0 || request.Cotizacion > 99999999.99m)
+            return BadRequest(new
+            {
+                codigo = "DATOS_FUTBOLISTA_INVALIDOS",
+                errores = new[]
+                {
+                    request.EquipoId <= 0 ? "El equipo no es válido." : string.Empty,
+                    request.Cotizacion < 0 || request.Cotizacion > 99999999.99m
+                        ? "La cotización debe estar entre $0 y $99.999.999,99."
+                        : string.Empty
+                }.Where(error => error.Length > 0)
+            });
 
         try
         {
@@ -79,7 +86,7 @@ public class JugadorController : ControllerBase
         }
         catch (MySqlException ex) when (ex.Number == 1452)
         {
-            return BadRequest(new { codigo = "EQUIPO_O_POSICION_INEXISTENTE", error = "El equipo o la posición indicada no existe." });
+            return NotFound(new { codigo = "EQUIPO_O_POSICION_INEXISTENTE", error = "El equipo o la posición indicada no existe." });
         }
         catch (MySqlException ex) when (ex.Number == 1062)
         {
@@ -99,6 +106,10 @@ public class JugadorController : ControllerBase
             return filas == 0
                 ? NotFound(new { codigo = "JUGADOR_NO_ENCONTRADO", error = "No existe el futbolista indicado." })
                 : Ok(new { message = "Futbolista eliminado correctamente.", id });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { codigo = "DATOS_JUGADOR_INVALIDOS", error = ex.Message });
         }
         catch (MySqlException ex) when (ex.Number == 1451)
         {

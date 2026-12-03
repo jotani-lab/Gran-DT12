@@ -4,17 +4,17 @@ using ProyectoCore.Services;
 namespace ProyectoMinimalAPI.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/posiciones")]
 public class PosicionController : ControllerBase
 {
     private readonly ServicePosicion _service;
     public PosicionController(ServicePosicion service) { _service = service; }
 
-    [HttpGet("Todos")]
+    [HttpGet]
     public IActionResult Get() => Ok(_service.ObtenerTodas());
 
-    [HttpGet("ObtenerId")]
-    public IActionResult GetById([FromQuery] int? id)
+    [HttpGet("{id:int}")]
+    public IActionResult GetById(int? id)
     {
         if (id == null)
             return BadRequest(new { codigo = "ID_POSICION_OBLIGATORIO", error = "El ID de la posición es obligatorio." });

@@ -100,6 +100,29 @@ public class UsuarioController : ControllerBase
             : Ok(UsuarioResponse.DesdeUsuario(usuario));
     }
 
+    [HttpDelete("{id:int}")]
+    public IActionResult Delete(int id)
+    {
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_USUARIO_INVALIDO", error = "El ID debe ser mayor que cero." });
+
+        var usuario = _service.ObtenerPorId(id);
+        if (usuario == null)
+            return NotFound(new { codigo = "USUARIO_NO_ENCONTRADO", error = "No existe el usuario indicado." });
+
+        try
+        {
+            var eliminado = _service.BorrarPorId(usuario);
+            return eliminado
+                ? Ok(new { message = "Usuario eliminado correctamente.", id })
+                : NotFound(new { codigo = "USUARIO_NO_ENCONTRADO", error = "No existe el usuario indicado." });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { codigo = "DATOS_USUARIO_INVALIDOS", error = ex.Message });
+        }
+    }
+
     private static bool EsEmailValido(string email)
         => email.Contains('@') && email.Contains('.') && !email.StartsWith('@');
 }

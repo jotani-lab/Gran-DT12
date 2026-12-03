@@ -55,7 +55,7 @@ public class PlantillaController : ControllerBase
         var plantilla = new Plantilla
         {
             UsuarioId = usuarioId,
-            Nombre = string.IsNullOrWhiteSpace(request.Nombre) ? "Mi Plantilla" : request.Nombre.Trim(),
+            Nombre = (request.Nombre ?? string.Empty).Trim(),
             Presupuesto = request.PresupuestoMaximo,
             CantidadJugadores = 20
         };
@@ -135,6 +135,9 @@ public class PlantillaController : ControllerBase
     [HttpGet("plantillas/{id:int}/validez")]
     public IActionResult GetValidez(int id)
     {
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID debe ser mayor que cero." });
+
         var plantilla = _service.ObtenerPorId(id);
         if (plantilla == null)
             return NotFound(new { codigo = "PLANTILLA_NO_ENCONTRADA", error = "No existe la plantilla indicada." });
@@ -156,6 +159,9 @@ public class PlantillaController : ControllerBase
     [HttpGet("plantillas/{id:int}/puntaje/{fecha}")]
     public IActionResult GetPuntaje(int id, string fecha)
     {
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID debe ser mayor que cero." });
+
         var plantilla = _service.ObtenerPorId(id);
         if (plantilla == null)
             return NotFound(new { codigo = "PLANTILLA_NO_ENCONTRADA", error = "No existe la plantilla indicada." });
@@ -171,5 +177,28 @@ public class PlantillaController : ControllerBase
             fecha,
             puntajeTotal = puntuacion
         });
+    }
+
+    [HttpDelete("plantillas/{id:int}")]
+    public IActionResult Delete(int id)
+    {
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID debe ser mayor que cero." });
+
+        try
+        {
+            var filas = _service.BorrarPorId(new Plantilla { Id = id });
+            return filas == 0
+                ? NotFound(new { codigo = "PLANTILLA_NO_ENCONTRADA", error = "No existe la plantilla indicada." })
+                : Ok(new { message = "Plantilla eliminada correctamente.", id });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { codigo = "DATOS_PLANTILLA_INVALIDOS", error = ex.Message });
+        }
+        catch (MySqlException ex) when (ex.Number == 1451)
+        {
+            return Conflict(new { codigo = "PLANTILLA_CON_RELACIONES", error = "La plantilla tiene titulares o suplentes relacionados." });
+        }
     }
 }

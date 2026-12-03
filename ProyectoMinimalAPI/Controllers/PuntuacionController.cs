@@ -16,7 +16,7 @@ public class PuntuacionController : ControllerBase
    public PuntuacionController(ServicePuntuacion service) { _service = service; }
 
 
-   [HttpGet("ObtenerJugador")]
+   [HttpGet("puntuaciones/ObtenerJugador")]
    public IActionResult GetByJugador([FromQuery] int? jugadorId)
    {
        if (jugadorId == null)
@@ -38,11 +38,11 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpGet("Todos")]
+   [HttpGet("puntuaciones")]
     public IActionResult GetAll() => Ok(_service.ObtenerTodas().Select(PuntuacionResponse.DesdePuntuacion));
 
-   [HttpGet("ObtenerId")]
-   public IActionResult GetById([FromQuery] int? idPuntuacion)
+   [HttpGet("puntuaciones/{idPuntuacion:int}")]
+   public IActionResult GetById(int? idPuntuacion)
    {
        if (idPuntuacion == null)
            return BadRequest(new { codigo = "ID_PUNTUACION_OBLIGATORIO", error = "El ID de la puntuación es obligatorio." });
@@ -63,8 +63,8 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpGet("ObtenerMes")]
-   public IActionResult GetByMes([FromQuery] int? nroMes)
+   [HttpGet("puntuaciones/mes/{nroMes:int}")]
+   public IActionResult GetByMes(int? nroMes)
    {
        if (nroMes == null)
            return BadRequest(new { codigo = "MES_OBLIGATORIO", error = "El número de mes es obligatorio." });
@@ -85,8 +85,8 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpGet("ObtenerJugadorMesFecha")]
-   public IActionResult GetByJugadorMesFecha([FromQuery] int? jugadorId, [FromQuery] int? nroMes, [FromQuery] int? nroFecha)
+   [HttpGet("puntuaciones/futbolista/{jugadorId:int}/{nroMes:int}/{nroFecha:int}")]
+   public IActionResult GetByJugadorMesFecha( int? jugadorId, int? nroMes, int? nroFecha)
    {
        if (jugadorId == null)
            return BadRequest(new { codigo = "ID_JUGADOR_OBLIGATORIO", error = "El ID del jugador es obligatorio." });
@@ -120,8 +120,8 @@ public class PuntuacionController : ControllerBase
    }
 
 
-   [HttpPost("Registro")]
-    public IActionResult Post([FromBody] PuntuacionRequest? request)
+   [HttpPost("puntuaciones")]
+    public IActionResult Post(PuntuacionRequest? request)
    {
        if (request == null)
            return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
@@ -177,8 +177,8 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpPut("Actualizar")]
-    public IActionResult Put([FromQuery] int? idPuntuacion, [FromBody] PuntuacionUpdateRequest? request)
+   [HttpPut("puntuaciones/{idPuntuacion:int}")]
+    public IActionResult Put(int? idPuntuacion, [FromBody] PuntuacionUpdateRequest? request)
    {
        if (idPuntuacion == null)
            return BadRequest(new { codigo = "ID_PUNTUACION_OBLIGATORIO", error = "El ID de la puntuación es obligatorio." });
@@ -232,17 +232,15 @@ public class PuntuacionController : ControllerBase
        }
    }
 
-   [HttpDelete("BorrarId")]
-   public IActionResult Delete([FromBody] Puntuacion? puntuacion)
+   [HttpDelete("puntuaciones/{idPuntuacion:int}")]
+   public IActionResult Delete(int idPuntuacion)
    {
-       if (puntuacion == null)
-           return BadRequest(new { codigo = "DATOS_PUNTUACION_OBLIGATORIOS", error = "Los datos de la puntuación son obligatorios." });
-
-       if (puntuacion.IdPuntuacion <= 0)
+       if (idPuntuacion <= 0)
            return BadRequest(new { codigo = "ID_PUNTUACION_INVALIDO", error = "El ID de la puntuación debe ser mayor a cero." });
 
        try
        {
+           var puntuacion = new Puntuacion { IdPuntuacion = idPuntuacion };
            bool ok = _service.BorrarPorId(puntuacion);
            return ok
                ? Ok(new { message = "Puntuación eliminada con éxito." })

@@ -5,21 +5,15 @@ using ProyectoCore.Services;
 namespace ProyectoMinimalAPI.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api")]
 public class PlantillaSuplenteController : ControllerBase
 {
     private readonly ServicePlantillaSuplente _service;
     public PlantillaSuplenteController(ServicePlantillaSuplente service) { _service = service; }
 
-    [HttpPost]
-    public IActionResult Add([FromQuery] int? plantillaId, [FromQuery] int? jugadorId)
+    [HttpPost("plantillas/{plantillaId:int}/suplentes/{jugadorId:int}")]
+    public IActionResult Add(int plantillaId, int jugadorId)
     {
-        if (plantillaId == null)
-            return BadRequest(new { codigo = "ID_PLANTILLA_OBLIGATORIO", error = "El ID de la plantilla es obligatorio." });
-
-        if (jugadorId == null)
-            return BadRequest(new { codigo = "ID_JUGADOR_OBLIGATORIO", error = "El ID del jugador es obligatorio." });
-
         if (plantillaId <= 0)
             return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID de la plantilla debe ser mayor a cero." });
 
@@ -28,9 +22,9 @@ public class PlantillaSuplenteController : ControllerBase
 
         try
         {
-            bool ok = _service.AgregarSuplente(plantillaId.Value, jugadorId.Value);
+            bool ok = _service.AgregarSuplente(plantillaId, jugadorId);
             return ok
-                ? Ok(new { message = "Suplente agregado correctamente.", plantillaId = plantillaId.Value, jugadorId = jugadorId.Value })
+                ? Ok(new { message = "Suplente agregado correctamente.", plantillaId = plantillaId, jugadorId = jugadorId })
                 : Conflict(new { codigo = "SUPLENTE_NO_AGREGADO", error = "No se pudo agregar el suplente." });
         }
         catch (ArgumentException ex)
@@ -53,15 +47,9 @@ public class PlantillaSuplenteController : ControllerBase
         }
     }
 
-    [HttpDelete]
-    public IActionResult Remove([FromQuery] int? plantillaId, [FromQuery] int? jugadorId)
+    [HttpDelete("plantillas/{plantillaId:int}/suplentes/{jugadorId:int}")]
+    public IActionResult Remove(int plantillaId, int jugadorId)
     {
-        if (plantillaId == null)
-            return BadRequest(new { codigo = "ID_PLANTILLA_OBLIGATORIO", error = "El ID de la plantilla es obligatorio." });
-
-        if (jugadorId == null)
-            return BadRequest(new { codigo = "ID_JUGADOR_OBLIGATORIO", error = "El ID del jugador es obligatorio." });
-
         if (plantillaId <= 0)
             return BadRequest(new { codigo = "ID_PLANTILLA_INVALIDO", error = "El ID de la plantilla debe ser mayor a cero." });
 
@@ -70,9 +58,9 @@ public class PlantillaSuplenteController : ControllerBase
 
         try
         {
-            bool ok = _service.RemoverSuplente(plantillaId.Value, jugadorId.Value);
+            bool ok = _service.RemoverSuplente(plantillaId, jugadorId);
             return ok
-                ? Ok(new { message = "Suplente removido correctamente.", plantillaId = plantillaId.Value, jugadorId = jugadorId.Value })
+                ? Ok(new { message = "Suplente removido correctamente.", plantillaId = plantillaId, jugadorId = jugadorId })
                 : NotFound(new { codigo = "SUPLENTE_NO_ENCONTRADO", error = "No existe ese suplente en la plantilla indicada." });
         }
         catch (ArgumentException ex)

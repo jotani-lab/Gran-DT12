@@ -22,11 +22,11 @@ public class EquipoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult Get() => Ok(_service.ObtenerTodos());
 
-    [HttpGet("ObtenerId")]
+    [HttpGet("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult GetById([FromQuery] int? id)
+    public IActionResult GetById(int? id)
     {
 
         if (id == null)
@@ -42,8 +42,8 @@ public class EquipoController : ControllerBase
             : Ok(equipo);
     }
 
-    [HttpGet("Nombre")]
-    public IActionResult GetByNombre([FromQuery] string? nombre)
+    [HttpGet("{nombre}")]
+    public IActionResult GetByNombre(string? nombre)
     {
         if(nombre == null)
             return BadRequest(new { codigo = "NOMBRE_EQUIPO_VACIO", error = "Se debe ingresar un nombre" });
@@ -53,11 +53,11 @@ public class EquipoController : ControllerBase
         var equipo = _service.ObtenerPorNombre(nombre);
 
         return equipo == null
-            ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el nombre indicado." })
+            ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe el equipo indicado." })
             : Ok(equipo);
     }
 
-    [HttpPost("Crear")]
+    [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -78,18 +78,9 @@ public class EquipoController : ControllerBase
 
         try
         {
-            var equipol = CrearEntidad(request);
-            var erroress = _service.Validar(equipo);
-
-            if (errores.Any(error => string.Equals(error, ErrorNombreDuplicado, StringComparison.Ordinal)))
-                return Conflict(new { codigo = "EQUIPO_DUPLICADO", error = "Ya existe un equipo con ese nombre." });
-
-            if (errores.Count > 0)
-                return BadRequest(new { codigo = "DATOS_EQUIPO_INVALIDOS", errores });
-
             int id = _service.Crear(equipo);
             equipo.Id = id;
-            return CreatedAtAction(nameof(GetById), new { id }, new { mensaje = $"Equipo creado correctamente con id {id}" });
+            return CreatedAtAction(nameof(GetById), new { id }, equipo);
         }
         catch (ArgumentException ex)
         {
@@ -114,22 +105,22 @@ public class EquipoController : ControllerBase
         return new Equipo { Nombre = request.Nombre };
     }
 
-    [HttpDelete("BorrarId")]
+    [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public IActionResult Borrar([FromBody] BorrarEquipoPorIdRequest? request)
+    public IActionResult Borrar(int id)
     {
-        if (request == null)
-            return BadRequest(new { codigo = "DATOS_EQUIPO_OBLIGATORIOS", error = "Los datos del equipo son obligatorios." });
+        if (id <= 0)
+            return BadRequest(new { codigo = "ID_EQUIPO_INVALIDO", error = "El id del equipo debe ser mayor que cero." });
 
         try
         {
-            var filasEliminadas = _service.BorrarPorId(BorrarEntidad(request));
+            var filasEliminadas = _service.BorrarPorId(new Equipo { Id = id });
             return filasEliminadas == 0
                 ? NotFound(new { codigo = "EQUIPO_NO_ENCONTRADO", error = "No existe un equipo con el ID indicado." })
-                : Ok(new { message = "Equipo eliminado correctamente.", id = request.Id });
+                : Ok(new { message = "Equipo eliminado correctamente.", id });
         }
         catch (MySqlException ex) when (ex.Number == 1451)
         {
@@ -139,13 +130,5 @@ public class EquipoController : ControllerBase
                 error = "No se puede eliminar el equipo porque tiene jugadores relacionados."
             });
         }
-    }
-
-    private static Equipo BorrarEntidad(BorrarEquipoPorIdRequest request)
-    {
-        return new Equipo
-        {
-            Id = request.Id
-        };
     }
 }
